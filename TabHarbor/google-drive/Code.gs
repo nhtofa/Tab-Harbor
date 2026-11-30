@@ -1,0 +1,189 @@
+// Tab Harbor personal Google Drive bridge. Run setupTabHarbor_ in the editor.
+// All helpers are private to Apps Script; only the HTTP entry points are public.
+function setupTabHarbor_() {
+  const p = PropertiesService.getScriptProperties();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (!p.getProperty("root")) p.setProperty("root", DriveApp.createFolder("Tab Harbor").getId());
+    if (!p.getProperty("token")) p.setProperty("token", random_());
+    console.log("Pairing token (keep private): " + p.getProperty("token"));
+  } finally {
+    lock.releaseLock();
+  }
+}
+function random_() {
+  return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, "");
+}
+function root_() {
+  return DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty("root"));
+}
+function reply_(data) {
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+}
+function file_(name) {
+  const it = root_().getFilesByName(name);
+  while (it.hasNext()) {
+    const f = it.next();
+    if (!f.isTrashed()) return f;
+  }
+  return null;
+}
+function data_(file) {
+  return JSON.parse(file.getBlob().getDataAsString("UTF-8"));
+}
+function save_(name, data) {
+  return root_().createFile(Utilities.newBlob(JSON.stringify(data), "application/json", name));
+}
+function goodId_(x) {
+  return typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
+}
+function same_(a, b) {
+  if (!goodId_(a) || !goodId_(b)) return false;
+  let diff = 0;
+  for (let i = 0; i < 64; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+function packet_(p) {
+  if (!p || p.format !== "tab-harbor-aes-1" || !/^[-\w]{16}$/.test(p.iv) || typeof p.data !== "string" || p.data.length < 20 || p.data.length > 34000000 || !/^[-\w]+$/.test(p.data)) throw Error("Invalid or oversized encrypted library.");
+  return {
+    format: p.format,
+    iv: p.iv,
+    data: p.data
+  };
+}
+function doPost(e) {
+  try {
+    const a = JSON.parse(e.postData.contents);
+    const props = PropertiesService.getScriptProperties();
+    if (!same_(props.getProperty("token"), a.token)) return reply_({
+      ok: false,
+      error: "Pairing token was rejected."
+    });
+    const lock = LockService.getScriptLock();
+    lock.waitLock(12000);
+    try {
+      return reply_({
+        ok: true,
+        data: action_(props, a)
+      });
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (err) {
+    return reply_({
+      ok: false,
+      error: String(err.message || err).slice(0, 240)
+    });
+  }
+}
+function action_(props, a) {
+  const head = JSON.parse(props.getProperty("head") || '{"version":""}');
+  switch (a.op) {
+    case "head":
+      return {
+        version: head.version,
+        packet: head.version && head.version !== a.known ? data_(DriveApp.getFileById(head.id)) : null
+      };
+    case "commit":
+      {
+        if (a.expected !== head.version) return {
+          conflict: true
+        };
+        const p = packet_(a.packet),
+          version = random_(),
+          day = new Date().toISOString().slice(0, 10);
+        if (props.getProperty("backupDay") !== day) {
+          save_("backup-" + random_() + ".json", p);
+          props.setProperty("backupDay", day);
+        }
+        const f = save_("library-" + version + ".json", p);
+        props.setProperty("head", JSON.stringify({
+          version: version,
+          id: f.getId()
+        }));
+        if (head.id) {
+          try {
+            DriveApp.getFileById(head.id).setTrashed(true);
+          } catch (ignore) {}
+        }
+        return {
+          version: version
+        };
+      }
+    case "backup":
+      {
+        const key = random_();
+        save_("backup-" + key + ".json", packet_(a.packet));
+        return key;
+      }
+    case "backups":
+      return list_("backup");
+    case "readBackup":
+      {
+        if (!goodId_(a.id)) throw Error("Invalid backup.");
+        const f = file_("backup-" + a.id + ".json");
+        if (!f) throw Error("Backup unavailable.");
+        return data_(f);
+      }
+    case "share":
+      {
+        if (!goodId_(a.id) || !Array.isArray(a.groups)) throw Error("Invalid list.");
+        const groups = a.groups.map(function (g) {
+          return {
+            title: String(g.title),
+            tabs: g.tabs.filter(t => typeof t.url === "string" && /^https?:\/\//i.test(t.url)).map(t => ({
+              url: t.url,
+              title: String(t.title)
+            }))
+          };
+        });
+        if (!groups.some(g => g.tabs.length)) throw Error("Select a group with web links.");
+        if (file_("share-" + a.id + ".json")) return a.id;
+        const qr = typeof a.qr === "string" && /^[01]+(?:\n[01]+)*$/.test(a.qr) && a.qr.length < 33000 ? a.qr : "";
+        save_("share-" + a.id + ".json", {
+          groups: groups,
+          qr: qr
+        });
+        return a.id;
+      }
+    case "shares":
+      return list_("share");
+    case "unshare":
+      {
+        if (!goodId_(a.id)) throw Error("Invalid share.");
+        const f = file_("share-" + a.id + ".json");
+        if (f) f.setTrashed(true);
+        return true;
+      }
+    default:
+      throw Error("Unknown action.");
+  }
+}
+function list_(prefix) {
+  const out = [],
+    it = root_().getFiles();
+  const rx = new RegExp("^" + prefix + "-([0-9a-f]{64})\\.json$");
+  while (it.hasNext()) {
+    const f = it.next(),
+      m = rx.exec(f.getName());
+    if (m && !f.isTrashed()) {
+      const entry = {
+        id: m[1],
+        date: f.getDateCreated().getTime()
+      };
+      if (prefix === "share") entry.title = data_(f).groups.map(g => g.title).join(", ");
+      out.push(entry);
+    }
+  }
+  return out.sort((a, b) => b.date - a.date);
+}
+function doGet(e) {
+  const id = e && e.parameter && e.parameter.share;
+  if (!goodId_(id)) return HtmlService.createHtmlOutput("Tab Harbor · Google Drive connection");
+  const f = file_("share-" + id + ".json");
+  if (!f) return HtmlService.createHtmlOutput("This shared list is no longer available.");
+  const t = HtmlService.createTemplateFromFile("Shared");
+  t.payload = data_(f);
+  return t.evaluate().setTitle("Tab Harbor · Shared collection").addMetaTag("viewport", "width=device-width, initial-scale=1");
+}

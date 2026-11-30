@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Library · Tab Harbor</title><link rel="icon" href="icons/32.png"><link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="drag.css">
+  <link rel="stylesheet" href="move-picker.css">
+  <link rel="stylesheet" href="link-drop.css">
+</head>
+<body class="workspace">
+  <a href="#page" class="skip-link" id="skip">Skip to content</a>
+  <div class="frame">
+    <aside id="sidebar" aria-label="Workspace navigation">
+      <div class="rail-top"><div class="brand"><img src="icons/48.png" width="34" height="34" alt=""><b>Tab Harbor</b></div><button id="drawer-close" class="icon" aria-label="Close navigation"></button></div>
+      <button id="jump" class="jump-trigger"><span>Jump to…</span><kbd id="jump-key">Ctrl K</kbd></button>
+      <nav id="navigation" aria-label="Library navigation"></nav>
+      <nav class="rail-foot" id="tools" aria-label="Workspace tools"></nav>
+    </aside>
+    <main id="main">
+      <header class="top">
+        <button id="drawer-open" class="icon" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"></button>
+        <nav id="crumb" aria-label="Breadcrumb"></nav>
+        <div class="split-save"><button id="save" class="primary">Save window</button><button id="capture-options" class="primary" aria-label="Choose which tabs to save" title="Choose which tabs to save"></button></div>
+      </header>
+      <section id="page" tabindex="-1"></section>
+    </main>
+  </div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="dialog"><div id="dialog-body"></div></dialog>
+  <dialog id="drawer" aria-label="Workspace navigation"></dialog>
+  <script type="module" src="desk.js"></script>
+</body></html>

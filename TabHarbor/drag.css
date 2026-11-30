@@ -1,0 +1,93 @@
+.group-list-caption { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+.moving-help-button { color:var(--muted); font-weight:500; text-decoration:underline; text-underline-offset:2px }
+.moving-help { list-style:none; margin:16px 0; padding:0; display:grid; gap:14px }
+.moving-help li { display:grid; gap:3px; font-size:14px }
+.moving-help li span { color:var(--muted); line-height:1.45 }
+.move-handle {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.move-handle:not(:disabled):is(:hover,:focus-visible) { color: var(--accent); background: var(--tint) }
+.move-handle:active { cursor: grabbing }
+.move-handle:disabled { opacity: .28; cursor: default }
+.grip-dots {
+  width: 11px;
+  height: 17px;
+  background: radial-gradient(circle at 2px 2px,currentColor 1.35px,transparent 1.6px) 0 0 / 5.5px 6px;
+}
+.folder-nav-line { display:flex; align-items:center; min-width:0; gap:2px }
+#sidebar .folder-nav-line>.nav { flex:1; min-width:0 }
+#sidebar .folder-nav-line>.move-handle { color:var(--nav-sub); flex-basis:22px }
+#sidebar .folder-nav-line>.move-handle:is(:hover,:focus-visible) { background:var(--nav-hover); color:var(--nav-ink) }
+.folderrow>button.move-handle:first-child { flex:0 0 19px; width:19px; margin-left:4px; text-align:center }
+.folderrow>.folder-pill { flex:1; padding-left:1px }
+.cardhead>.move-handle { margin-right:-5px }
+.tabrow>.move-handle { margin-right:-5px }
+.tabrow:has(.move-handle) { padding-left:8px }
+body[data-dragging] [data-drop-kind] { position:relative }
+body[data-dragging] [data-drag-source] { opacity:.56 }
+body[data-dragging] [data-drop-position=inside] {
+  outline:2px solid var(--accent);
+  outline-offset:-2px;
+  background:var(--tint);
+  color:var(--ink);
+}
+body[data-dragging] #sidebar [data-drop-position=inside] {
+  background:var(--nav-active);
+  color:var(--nav-bg);
+  outline-color:var(--nav-ink);
+}
+body[data-dragging] [data-drop-position=before]::after,
+body[data-dragging] [data-drop-position=after]::after {
+  content:""; position:absolute; z-index:4; pointer-events:none;
+  height:3px; left:3px; right:3px;
+  background:var(--accent); border-radius:3px;
+  box-shadow:0 0 0 1px var(--surface);
+}
+body[data-dragging] [data-drop-position=before]::after { top:-2px }
+body[data-dragging] [data-drop-position=after]::after { bottom:-2px }
+body[data-dragging] .folderrow:is([data-drop-position=before],[data-drop-position=after])::after {
+  inset:3px auto 3px -3px; width:3px; height:auto;
+}
+body[data-dragging] .folderrow[data-drop-position=after]::after { left:auto; right:-3px }
+body[data-dragging=tab] .dropzone { border-color:var(--accent); color:var(--accent); font-weight:600 }
+.drag-status,.drag-ghost {
+  box-sizing:border-box; pointer-events:none; user-select:none;
+  background:var(--nav-bg); color:var(--nav-ink); border:1px solid var(--nav-sub);
+  box-shadow:var(--shadow); border-radius:10px;
+}
+.drag-ghost {
+  position:fixed; left:-2000px; top:0; width:max-content; max-width:260px;
+  overflow:hidden; white-space:nowrap; text-overflow:ellipsis; padding:7px 12px; font-weight:650;
+}
+.drag-status {
+  position:fixed; z-index:60; right:20px; bottom:18px;
+  display:grid; gap:3px; width:max-content; max-width:min(390px,calc(100vw - 32px)); padding:10px 14px;
+}
+.drag-status b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px }
+.drag-status span { color:var(--nav-sub); font-size:12px; overflow-wrap:anywhere }
+@media (max-width:740px) {
+  .folderrow>button.move-handle:first-child { flex-basis:21px; width:21px; margin-left:0 }
+  .folderrow .folder-pill { gap:5px }
+  .folderrow .folder-pill>.ui-icon { display:none }
+  .tabrow>.move-handle { flex-basis:22px; width:22px; margin-right:-4px }
+  .cardhead>.move-handle { flex-basis:22px; width:22px; margin-right:-3px }
+  .drag-status { right:10px; bottom:10px }
+}
+@media (forced-colors: active) {
+  .grip-dots { background:none; width:auto; height:auto }
+  .grip-dots::before { content:"⠿" }
+  [data-drop-position] { outline:2px solid Highlight!important }
+  [data-drop-position]::after { background:Highlight!important }
+}

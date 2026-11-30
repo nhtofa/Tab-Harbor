@@ -1,0 +1,22 @@
+[data-link-drop="active"] {
+  outline:3px solid var(--accent);
+  outline-offset:-3px;
+  background-color:var(--tint);
+}
+#sidebar [data-link-drop="active"] {
+  outline-color:var(--nav-active);
+  background:var(--nav-hover);
+}
+.link-drop-destination {overflow-wrap:anywhere;margin:8px 0 12px}
+.link-drop-preview {
+  max-height:min(38vh,290px);overflow:auto;
+  border:1px solid var(--line);border-radius:9px;margin-top:11px;
+}
+.link-drop-option {
+  display:flex;align-items:flex-start;gap:9px;padding:10px 12px;
+  font-size:13px;overflow-wrap:anywhere;cursor:pointer;
+}
+.link-drop-option + .link-drop-option {border-top:1px solid var(--line)}
+.link-drop-option input {flex:none}
+.link-drop-option b,.link-drop-option span span {display:block}
+.link-drop-pager {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:13px}
