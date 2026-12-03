@@ -1,0 +1,1 @@
+PASS: injected offline UI, sample, duplicate toggle, rename, HTML download, manifest download, independent importer traversal, post-import PASS/FAIL, zero external HTTP requests, no page errors.

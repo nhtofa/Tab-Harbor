@@ -13,7 +13,11 @@ Open **guide.html** for step-by-step setup, backup recovery, and sharing instruc
 
 ## Updating an existing installation
 
-Extract the ZIP and copy its contents into the folder Chrome already uses for Tab Harbor. The new `manifest.json` belongs directly in that folder. Open `chrome://extensions`, click **Reload** on the existing Tab Harbor card and reopen its library. The card should show version **1.3.0**.
+Extract the ZIP and copy its contents into the folder Chrome already uses for Tab Harbor. The new `manifest.json` belongs directly in that folder. Open `chrome://extensions`, click **Reload** on the existing Tab Harbor card and reopen its library. The card should show version **1.3.1**.
+
+## New in 1.3.1 — OneTab migration companion
+
+Use the standalone [OneTab migration utility](../OneTabMigration/README.md) to preserve named groups and folder hierarchy from supported OneTab exports. Download the repository ZIP, extract it, then open `OneTabMigration/START-WINDOWS.bat` or `OneTabMigration/OneTab-Migration.html`. Preview, review duplicates, generate bookmarks HTML and verify the imported subtree. The utility runs offline and is separate from the extension runtime; no new extension permissions or automatic access to OneTab data. Read the migration guide for metadata limitations and read-only extraction instructions.
 
 ## Moving and dropping items in 1.3
 

@@ -1,0 +1,13 @@
+/* Run ONLY in the OneTab extension page's DevTools console. Review before running.
+   Reads only this extension's storage. No writes, network, opening tabs, or removals. */
+(async()=>{
+'use strict';
+if(location.protocol!=='chrome-extension:'||location.hostname!=='chphlpgkkbolifaimnlloiipkdnihall')throw Error('Open the official OneTab Chrome extension page first.');
+const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+function save(name,data){const warnings=[];const json=JSON.stringify(data,(key,v)=>{if(typeof v==='bigint'){warnings.push('BigInt encoded as decimal string');return String(v);}if(v instanceof Map){warnings.push('Map encoded as entry array');return [...v];}if(v instanceof Set){warnings.push('Set encoded as array');return [...v];}if(v instanceof ArrayBuffer||ArrayBuffer.isView(v)||v instanceof Blob){warnings.push('Binary data omitted');return {unsupportedBinary:true};}return v;},2);if(warnings.length)console.warn(name,[...new Set(warnings)]);const u=URL.createObjectURL(new Blob([json],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=`onetab-${name}-${stamp}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);console.log('Download requested:',a.download);}
+const dbs=await indexedDB.databases();console.table(dbs);const choice=prompt('Enter the exact IndexedDB database name shown in the console, or LEGACY for chrome.storage.local. Cancel does nothing.');if(choice===null)return;
+if(choice==='LEGACY'){const data=await chrome.storage.local.get(null);save('legacy',{format:'onetab-local-read-v1',storage:data});return;}
+const info=dbs.find(x=>x.name===choice);if(!info)throw Error('Unknown database; no database opened.');
+const db=await new Promise((resolve,reject)=>{const r=indexedDB.open(info.name,info.version);r.onupgradeneeded=()=>{r.transaction.abort();reject(Error('Database changed; upgrade aborted'));};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Database blocked'));});
+try{const names=[...db.objectStoreNames];if(!names.length)throw Error('No object stores');const stores=await new Promise((resolve,reject)=>{const tx=db.transaction(names,'readonly');const out={};tx.oncomplete=()=>resolve(out);tx.onabort=()=>reject(tx.error||Error('Read aborted'));tx.onerror=()=>reject(tx.error);for(const name of names){const rows=[];Object.defineProperty(out,name,{value:rows,enumerable:true});const req=tx.objectStore(name).openCursor();req.onsuccess=()=>{const c=req.result;if(c){rows.push({key:c.key,value:c.value});c.continue();}};}});save('indexeddb',{format:'onetab-idb-read-v1',database:info.name,version:info.version,stores});}finally{db.close();}
+})().catch(e=>console.error('OneTab read-only export failed:',e));

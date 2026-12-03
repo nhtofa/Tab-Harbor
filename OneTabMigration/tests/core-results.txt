@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: modern graph respects childIds, nested and empty folders, duplicate names
+ok 1 - modern graph respects childIds, nested and empty folders, duplicate names
+  ---
+  duration_ms: 1.873533
+  type: 'test'
+  ...
+# Subtest: duplicates kept by default, blocked URLs explicitly recorded
+ok 2 - duplicates kept by default, blocked URLs explicitly recorded
+  ---
+  duration_ms: 1.637087
+  type: 'test'
+  ...
+# Subtest: opt-in duplicate removal keeps first in hierarchy
+ok 3 - opt-in duplicate removal keeps first in hierarchy
+  ---
+  duration_ms: 0.379852
+  type: 'test'
+  ...
+# Subtest: CRLF text, pipes in titles, groups, bad lines, BOM
+ok 4 - CRLF text, pipes in titles, groups, bad lines, BOM
+  ---
+  duration_ms: 0.615578
+  type: 'test'
+  ...
+# Subtest: legacy inline group, nested JSON string
+ok 5 - legacy inline group, nested JSON string
+  ---
+  duration_ms: 0.28527
+  type: 'test'
+  ...
+# Subtest: missing child fails closed
+ok 6 - missing child fails closed
+  ---
+  duration_ms: 0.5173
+  type: 'test'
+  ...
+# Subtest: missing root fails closed
+ok 7 - missing root fails closed
+  ---
+  duration_ms: 0.219991
+  type: 'test'
+  ...
+# Subtest: cycle fails closed
+ok 8 - cycle fails closed
+  ---
+  duration_ms: 0.168804
+  type: 'test'
+  ...
+# Subtest: conflicting snapshots fail closed
+ok 9 - conflicting snapshots fail closed
+  ---
+  duration_ms: 0.377128
+  type: 'test'
+  ...
+# Subtest: mixed folder direct links preserve relative ordering via contiguous groups
+ok 10 - mixed folder direct links preserve relative ordering via contiguous groups
+  ---
+  duration_ms: 1.092987
+  type: 'test'
+  ...
+# Subtest: exact Tab Harbor URL protocol allowlist
+ok 11 - exact Tab Harbor URL protocol allowlist
+  ---
+  duration_ms: 0.260212
+  type: 'test'
+  ...
+# Subtest: HTML escapes names and URLs
+ok 12 - HTML escapes names and URLs
+  ---
+  duration_ms: 0.59757
+  type: 'test'
+  ...
+# Subtest: target subtree verifies by manual position, ignores unrelated library
+ok 13 - target subtree verifies by manual position, ignores unrelated library
+  ---
+  duration_ms: 0.60407
+  type: 'test'
+  ...
+# Subtest: metadata/source stays unchanged on prepare
+ok 14 - metadata/source stays unchanged on prepare
+  ---
+  duration_ms: 0.191979
+  type: 'test'
+  ...
+# Subtest: large input: 10,000 tabs
+ok 15 - large input: 10,000 tabs
+  ---
+  duration_ms: 68.251337
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 156.312674
