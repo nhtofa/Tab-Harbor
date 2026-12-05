@@ -45,6 +45,8 @@ test("unsafe schemes remain excluded from imports and public pages", () => {
   assert.ok(M.safeURL("file:///tmp/file.pdf"));
   assert.equal(M.safeURL("file:///tmp/file.pdf", true), "");
   assert.ok(M.safeURL("chrome://settings/"));
+  assert.equal(M.shareableURL("https://sample:example@example.org/page"), false);
+  assert.equal(M.shareableURL("https://example.org/path@home"), true);
 });
 test("concurrent independent field edits merge and converge in both orders", () => {
   const {

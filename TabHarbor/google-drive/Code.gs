@@ -7,7 +7,7 @@ function setupTabHarbor_() {
   try {
     if (!p.getProperty("root")) p.setProperty("root", DriveApp.createFolder("Tab Harbor").getId());
     if (!p.getProperty("token")) p.setProperty("token", random_());
-    console.log("Pairing token (keep private): " + p.getProperty("token"));
+    console.log("Setup complete. Copy the token from Project Settings → Script Properties.");
   } finally {
     lock.releaseLock();
   }
@@ -51,6 +51,13 @@ function packet_(p) {
     iv: p.iv,
     data: p.data
   };
+}
+// Apps Script does not provide the browser URL constructor. Only share explicit
+// HTTP(S) addresses without user information or ambiguous control characters.
+function shareableTab_(t) {
+  if (!t || typeof t.url !== "string" || /[\s\\\u0000-\u001f\u007f]/.test(t.url)) return false;
+  const authority = /^https?:\/\/([^/?#]+)/i.exec(t.url);
+  return Boolean(authority && !authority[1].includes("@"));
 }
 function doPost(e) {
   try {
@@ -132,7 +139,7 @@ function action_(props, a) {
         const groups = a.groups.map(function (g) {
           return {
             title: String(g.title),
-            tabs: g.tabs.filter(t => typeof t.url === "string" && /^https?:\/\//i.test(t.url)).map(t => ({
+            tabs: g.tabs.filter(shareableTab_).map(t => ({
               url: t.url,
               title: String(t.title)
             }))
@@ -184,6 +191,8 @@ function doGet(e) {
   const f = file_("share-" + id + ".json");
   if (!f) return HtmlService.createHtmlOutput("This shared list is no longer available.");
   const t = HtmlService.createTemplateFromFile("Shared");
-  t.payload = data_(f);
+  const payload = data_(f);
+  for (const group of payload.groups) group.tabs = group.tabs.filter(shareableTab_);
+  t.payload = payload;
   return t.evaluate().setTitle("Tab Harbor · Shared collection").addMetaTag("viewport", "width=device-width, initial-scale=1");
 }

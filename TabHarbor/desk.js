@@ -984,7 +984,7 @@ function transfer() {
 function downloadPage(collections) {
   const safe = collections.map(g => ({
     ...g,
-    tabs: g.tabs.filter(t => M.safeURL(t.url, true))
+    tabs: g.tabs.filter(t => M.shareableURL(t.url))
   }));
   const esc = M.escapeHTML;
   const body = safe.map(g => '<section><h2>' + esc(g.title) + '</h2><button data-copy>Copy links</button> <button data-open>Open all</button><ol>' + g.tabs.map(t => '<li><a target="_blank" rel="noopener noreferrer" href="' + esc(t.url) + '">' + esc(t.title) + '</a></li>').join("") + '</ol></section>').join("");
@@ -1008,7 +1008,7 @@ function shareResult(id) {
 function sharePrompt(inputGroups) {
   const data = inputGroups.map(g => ({
     title: g.title,
-    tabs: g.tabs.filter(t => M.safeURL(t.url, true)).map(({
+    tabs: g.tabs.filter(t => M.shareableURL(t.url)).map(({
       url,
       title
     }) => ({
@@ -1017,7 +1017,7 @@ function sharePrompt(inputGroups) {
     }))
   })).filter(g => g.tabs.length);
   if (!data.length) throw Error("Choose at least one web link to share.");
-  const p = el("p", plural(data.reduce((n, g) => n + g.tabs.length, 0), "web link") + " will be included. Shared pages contain the group names, tab titles and web addresses.");
+  const p = el("p", plural(data.reduce((n, g) => n + g.tabs.length, 0), "web link") + " will be included. Shared pages contain the group names, tab titles and web addresses. Links with embedded usernames or passwords are skipped.");
   const actions = [button("Download HTML", () => downloadPage(data))];
   if (s.cloud?.mode === "bridge") {
     const id = (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");

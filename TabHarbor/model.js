@@ -35,6 +35,12 @@ export const safeURL = (s, webOnly = false) => {
   } catch {}
   return "";
 };
+export function shareableURL(value) {
+  const address = safeURL(value, true);
+  if (!address) return false;
+  const url = new URL(address);
+  return !url.username && !url.password;
+}
 export function update(db, device, item, changes) {
   const stamp = [++db.clock, device];
   for (const [key, value] of Object.entries(changes)) {

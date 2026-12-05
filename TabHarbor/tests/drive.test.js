@@ -89,6 +89,7 @@ function bridge() {
   });
   vm.runInContext(readFileSync(new URL("../google-drive/Code.gs", import.meta.url), "utf8"), ctx);
   ctx.setupTabHarbor_();
+  assert.ok(!logs.some(line => line.includes(props.get("token"))));
   const cfg = {
     mode: "bridge",
     token: props.get("token"),
@@ -277,6 +278,9 @@ test("published snapshots expose selected web links and revocation makes them un
       tabs: [{
         url: "https://example.org",
         title: "R"
+      }, {
+        url: "https://sample:example@example.org/docs",
+        title: "Credential-bearing link"
       }, {
         url: "file:///private",
         title: "X"
