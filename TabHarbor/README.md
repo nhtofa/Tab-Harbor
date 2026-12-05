@@ -13,7 +13,9 @@ Open **guide.html** for step-by-step setup, backup recovery, and sharing instruc
 
 ## Updating an existing installation
 
-Extract the ZIP and copy its contents into the folder Chrome already uses for Tab Harbor. The new `manifest.json` belongs directly in that folder. Open `chrome://extensions`, click **Reload** on the existing Tab Harbor card and reopen its library. The card should show version **1.3.1**.
+Extract the ZIP and copy its contents into the folder Chrome already uses for Tab Harbor. The new `manifest.json` belongs directly in that folder. Open `chrome://extensions`, click **Reload** on the existing Tab Harbor card and reopen its library. The card should show version **1.3.2**.
+
+If you connected Google Drive with version 1.3.1 or earlier, follow the instructions in **guide.html** to update your Apps Script deployment, rotate its pairing token and reconnect your devices with your existing recovery key.
 
 ## New in 1.3.1 — OneTab migration companion
 

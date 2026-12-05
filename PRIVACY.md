@@ -1,6 +1,6 @@
 # Tab Harbor privacy policy
 
-Effective December 5, 2026 · Applies to Tab Harbor 1.3.1 and the included OneTab Migration companion.
+Effective December 5, 2026 · Applies to Tab Harbor 1.3.2 and the included OneTab Migration companion.
 
 ## Data handled and purpose
 

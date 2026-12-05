@@ -9,7 +9,7 @@
     <a href="#moving-from-onetab"><img src="https://img.shields.io/badge/Switch%20from%20OneTab-334155?style=for-the-badge" alt="Read the OneTab migration guide" /></a>
   </p>
   <p>
-    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.3.1-0d9488" alt="Source version 1.3.1" /></a>
+    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.3.2-0d9488" alt="Source version 1.3.2" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" /></a>
     <img src="https://img.shields.io/badge/cost-free-0d9488" alt="Free to use" />
     <img src="https://img.shields.io/badge/Chrome-120%2B-4285F4?logo=googlechrome&amp;logoColor=white" alt="Chrome 120 or later" />
