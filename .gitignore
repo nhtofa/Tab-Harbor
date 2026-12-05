@@ -1,0 +1,33 @@
+# Dependencies and generated output
+node_modules/
+dist/
+build/
+coverage/
+*.zip
+*.crx
+*.pem
+*.p12
+*.pfx
+*.key
+.env
+.env.*
+!.env.example
+
+# Personal browser exports and credentials
+onetab-indexeddb-*.json
+onetab-legacy-*.json
+harbor-device-*.json
+harbor-backup-*.json
+tab-harbor-*.json
+credentials.json
+secrets.json
+*.local.json
+
+# Local tools
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

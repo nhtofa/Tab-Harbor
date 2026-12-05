@@ -1,0 +1,66 @@
+name: Test and package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test Tab Harbor
+        working-directory: TabHarbor
+        run: npm test
+      - name: Test migration core
+        run: node --test OneTabMigration/tests/core.test.cjs
+      - name: Build distributable ZIPs
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./TabHarbor/manifest.json').version")
+          mkdir -p dist "$RUNNER_TEMP/tab-harbor" "$RUNNER_TEMP/onetab-migration"
+          cp -a TabHarbor/. "$RUNNER_TEMP/tab-harbor/"
+          rm -rf "$RUNNER_TEMP/tab-harbor/tests" "$RUNNER_TEMP/tab-harbor/package.json"
+          cp LICENSE PRIVACY.md "$RUNNER_TEMP/tab-harbor/"
+          cp -a OneTabMigration/. "$RUNNER_TEMP/onetab-migration/"
+          cp LICENSE "$RUNNER_TEMP/onetab-migration/"
+          (cd "$RUNNER_TEMP/tab-harbor" && zip -qr "$GITHUB_WORKSPACE/dist/tab-harbor-$version.zip" .)
+          (cd "$RUNNER_TEMP/onetab-migration" && zip -qr "$GITHUB_WORKSPACE/dist/onetab-migration-$version.zip" .)
+          unzip -tq "dist/tab-harbor-$version.zip"
+          unzip -tq "dist/onetab-migration-$version.zip"
+          unzip -p "dist/tab-harbor-$version.zip" manifest.json >/dev/null
+          (cd dist && sha256sum *.zip > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distribution
+          path: dist/
+          if-no-files-found: error
+
+  publish-release-assets:
+    if: github.event_name == 'release'
+    needs: test-and-package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distribution
+          path: dist
+      - name: Attach packages and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" dist/*.zip dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
