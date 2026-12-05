@@ -2,15 +2,17 @@
   <img src="TabHarbor/icons/128.png" width="96" height="96" alt="Tab Harbor icon" />
   <h1>Tab Harbor</h1>
   <p><strong>Save the tabs you love. Clear the clutter. Pick up where you left off.</strong></p>
+  <p><strong>A free, open-source alternative to the OneTab Google Chrome extension.</strong></p>
   <p>A local-first Chrome tab manager with nested collections, fast search, and optional encrypted Google Drive backups.</p>
   <p>
-    <a href="https://github.com/nhtofa/extensions/releases"><img alt="Latest source version: 1.3.1" src="https://img.shields.io/badge/version-1.3.1-0d9488"></a>
+    <a href="https://github.com/nhtofa/Tab-Harbor/releases"><img alt="Latest source version: 1.3.1" src="https://img.shields.io/badge/version-1.3.1-0d9488"></a>
+    <img alt="Free and open source" src="https://img.shields.io/badge/Free%20%26%20Open%20Source-0d9488">
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
     <img alt="Chrome Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4">
     <img alt="Chrome 120 or newer" src="https://img.shields.io/badge/Chrome-120%2B-475569">
     <img alt="Local first" src="https://img.shields.io/badge/local--first-optional%20sync-0d9488">
   </p>
-  <p><a href="#quick-start">Get started</a> · <a href="#features">Features</a> · <a href="#moving-from-onetab">Migrate from OneTab</a> · <a href="#google-drive-backup--sync">Sync &amp; backup</a> · <a href="https://github.com/nhtofa/extensions/issues">Feedback</a></p>
+  <p><a href="#quick-start">Get started</a> · <a href="#features">Features</a> · <a href="#moving-from-onetab">Migrate from OneTab</a> · <a href="#google-drive-backup--sync">Sync &amp; backup</a> · <a href="https://github.com/nhtofa/Tab-Harbor/issues">Feedback</a></p>
 </div>
 
 ---
@@ -27,10 +29,10 @@ Stop keeping every page open just so you won't forget it. Capture a window, arra
 
 **Requirements:** desktop Google Chrome 120+; no Node.js, build step, or account is needed to install.
 
-1. [Download the source ZIP](https://github.com/nhtofa/extensions/archive/refs/heads/main.zip) or clone the repository:
+1. [Download the source ZIP](https://github.com/nhtofa/Tab-Harbor/archive/refs/heads/main.zip) or clone the repository:
 
    ```sh
-   git clone https://github.com/nhtofa/extensions.git
+   git clone https://github.com/nhtofa/Tab-Harbor.git
    ```
 
 2. Extract the ZIP to a permanent folder if you downloaded it.
@@ -81,7 +83,7 @@ See the [setup instructions](TabHarbor/README.md#connect-google-drive) and [priv
 ## Repository layout
 
 ```text
-extensions/
+Tab-Harbor/
 ├── TabHarbor/          # Chrome extension; load this folder
 │   ├── manifest.json
 │   ├── google-drive/   # Optional personal Apps Script bridge
@@ -110,12 +112,12 @@ For manual checks, load the unpacked extension in a separate test profile, use d
 
 | Resource | Purpose |
 | --- | --- |
-| [Releases](https://github.com/nhtofa/extensions/releases) | Version history and downloads |
+| [Releases](https://github.com/nhtofa/Tab-Harbor/releases) | Version history and downloads |
 | [Changelog](CHANGELOG.md) | What's new |
 | [Contributing](CONTRIBUTING.md) | Development and pull requests |
 | [Privacy policy](PRIVACY.md) | Data handling and permissions |
 | [Security policy](SECURITY.md) | Responsible vulnerability disclosure |
-| [Issues](https://github.com/nhtofa/extensions/issues) | Bugs and feature ideas |
+| [Issues](https://github.com/nhtofa/Tab-Harbor/issues) | Bugs and feature ideas |
 
 ## License
 
