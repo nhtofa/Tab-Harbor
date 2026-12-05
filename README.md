@@ -1,8 +1,8 @@
 <div align="center">
   <img src="TabHarbor/icons/128.png" width="96" height="96" alt="Tab Harbor icon" />
   <h1>Tab Harbor</h1>
-  <p><strong>Save the tabs you love. Clear the clutter. Pick up where you left off.</strong></p>
-  <p><strong>A free, open-source alternative to the OneTab Google Chrome extension.</strong></p>
+  <h2>A Free &amp; Open-Source OneTab Alternative for Google Chrome</h2>
+  <p>Save the tabs you love. Clear the clutter. Pick up where you left off.</p>
   <p>A local-first Chrome tab manager with nested collections, fast search, and optional encrypted Google Drive backups.</p>
   <p>
     <a href="https://github.com/nhtofa/Tab-Harbor/releases"><img alt="Latest source version: 1.3.1" src="https://img.shields.io/badge/version-1.3.1-0d9488"></a>
