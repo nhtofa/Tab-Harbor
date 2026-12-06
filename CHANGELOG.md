@@ -2,6 +2,13 @@
 
 Notable user-facing changes are recorded here. Version numbers follow the Tab Harbor extension manifest.
 
+## [1.4.0](https://github.com/nhtofa/Tab-Harbor/releases/tag/v1.4.0) — December 6, 2026
+
+- Added local JSON and encrypted Google Drive backup schedules in **Preferences** and **Google Drive**. Choose multiple daily times, selected weekdays, a monthly date, an elapsed interval or a single future date and time.
+- Added controls to edit, pause, resume, delete or run a schedule immediately, with next run, last success, error and recent activity details.
+- Local schedules use optional Chrome downloads permission. They save importable library JSON under `Tab Harbor Backups` in Chrome’s Downloads location. Updating starts with no schedules enabled.
+- Scheduled Drive backups can create snapshots even when the library has not changed. The first-write-per-UTC-day snapshots and existing recovery options remain available.
+
 ## [1.3.2](https://github.com/nhtofa/Tab-Harbor/releases/tag/v1.3.2)
 
 - Drive setup now keeps the pairing token out of execution logs. Existing Drive users can update their Apps Script deployment and rotate the token by following the extension’s setup guide.

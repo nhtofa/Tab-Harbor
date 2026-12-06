@@ -1,0 +1,128 @@
+.backup-panel-heading,
+.backup-schedule-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+}
+
+.backup-panel-heading h2,
+.backup-panel h3 {
+  margin: 0;
+}
+
+.backup-schedule-list,
+.backup-history-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.backup-schedule,
+.backup-history {
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+  margin-top: 13px;
+  overflow-wrap: anywhere;
+}
+
+.backup-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 10px 0;
+  font-size: 13px;
+}
+
+.backup-details dt {
+  color: var(--muted);
+}
+
+.backup-details dd {
+  margin: 2px 0 0;
+}
+
+.backup-history-list {
+  max-height: 20rem;
+  overflow: auto;
+}
+
+.backup-history-list li {
+  padding: 8px 0;
+}
+
+.backup-history-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.backup-schedule p,
+.backup-history p {
+  margin: 4px 0;
+}
+
+.backup-alert {
+  margin: 0;
+}
+
+.backup-alert:not(:empty) {
+  margin-top: 8px;
+}
+
+.backup-editor,
+.backup-editor fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.backup-editor .field {
+  margin: 8px 0;
+}
+
+.backup-destination-hint {
+  margin: -2px 0 8px;
+}
+
+.backup-editor legend {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 0;
+}
+
+.backup-weekdays:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+
+.backup-weekdays .check {
+  margin: 6px 0;
+}
+
+.backup-time,
+.backup-interval {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.backup-time .field,
+.backup-interval .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.backup-time button {
+  align-self: end;
+  margin-bottom: 8px;
+}
+
+.backup-preview {
+  margin: 4px 0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--rail);
+  font-size: 13px;
+}

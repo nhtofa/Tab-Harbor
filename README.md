@@ -5,18 +5,18 @@
   <p><strong>Fewer open tabs. A more organized browser. Everything within reach.</strong></p>
   <p>Save hundreds of tabs, organize them into nested collections, find them in seconds, and restore them when you need them — with optional encrypted Google Drive backup and sync.</p>
   <p>
-    <a href="https://github.com/nhtofa/Tab-Harbor/archive/refs/heads/main.zip"><img src="https://img.shields.io/badge/Download%20Tab%20Harbor-0d9488?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download Tab Harbor source ZIP" /></a>
+    <a href="https://github.com/nhtofa/Tab-Harbor/releases/download/v1.4.0/tab-harbor-1.4.0.zip"><img src="https://img.shields.io/badge/Download%20Tab%20Harbor-0d9488?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download Tab Harbor 1.4.0 ZIP" /></a>
     <a href="#moving-from-onetab"><img src="https://img.shields.io/badge/Switch%20from%20OneTab-334155?style=for-the-badge" alt="Read the OneTab migration guide" /></a>
   </p>
   <p>
-    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.3.2-0d9488" alt="Source version 1.3.2" /></a>
+    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.4.0-0d9488" alt="Version 1.4.0" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" /></a>
     <img src="https://img.shields.io/badge/cost-free-0d9488" alt="Free to use" />
     <img src="https://img.shields.io/badge/Chrome-120%2B-4285F4?logo=googlechrome&amp;logoColor=white" alt="Chrome 120 or later" />
     <img src="https://img.shields.io/badge/Manifest-V3-64748b" alt="Manifest V3" />
     <img src="https://img.shields.io/badge/storage-local--first-0d9488" alt="Local-first storage" />
   </p>
-  <p><a href="#why-tab-harbor">Why Tab Harbor?</a> · <a href="#quick-start">Install</a> · <a href="#features">Features</a> · <a href="#moving-from-onetab">Migrate</a> · <a href="#google-drive-backup-and-sync">Sync</a> · <a href="#frequently-asked-questions">FAQ</a></p>
+  <p><a href="#why-tab-harbor">Why Tab Harbor?</a> · <a href="#quick-start">Install</a> · <a href="#features">Features</a> · <a href="#moving-from-onetab">Migrate</a> · <a href="#scheduled-backups">Backups</a> · <a href="#google-drive-backup-and-sync">Sync</a> · <a href="#frequently-asked-questions">FAQ</a></p>
 </div>
 
 ---
@@ -39,10 +39,10 @@ It is an independent, MIT-licensed project. Use its core features without an acc
 
 | Step | What to do |
 | :---: | :--- |
-| **1** | [Download the ZIP](https://github.com/nhtofa/Tab-Harbor/archive/refs/heads/main.zip) and extract it to a permanent folder. |
+| **1** | Extract the release ZIP into a permanent folder named **TabHarbor**. [Download the ZIP](https://github.com/nhtofa/Tab-Harbor/releases/download/v1.4.0/tab-harbor-1.4.0.zip) |
 | **2** | Open Chrome and enter `chrome://extensions` in the address bar. |
 | **3** | Enable **Developer mode** and click **Load unpacked**. |
-| **4** | Select the **TabHarbor** folder inside the extracted repository — the folder containing `manifest.json`. |
+| **4** | Select the extracted **TabHarbor** folder containing `manifest.json`. |
 | **5** | Pin Tab Harbor using Chrome's Extensions menu. Right-click its toolbar icon and choose **Open library**. |
 
 > [!TIP]
@@ -63,7 +63,7 @@ Follow steps 2–5 above, selecting the cloned `Tab-Harbor/TabHarbor` folder.
 <summary><strong>Already using Tab Harbor? Update safely</strong></summary>
 
 1. Open **Import & export → Download library JSON** to back up your existing library.
-2. Download the updated source ZIP and extract it.
+2. Download the updated release ZIP and extract it.
 3. Replace the extension files inside your existing unpacked extension folder. Keep the same installation location.
 4. Open `chrome://extensions`, click **Reload** on the existing Tab Harbor card, and reopen the library.
 
@@ -83,6 +83,7 @@ See the [detailed extension guide](TabHarbor/README.md) for more information.
 | **Personal workspace** | Use stars, tasks, notes, locks and a Quick list to keep important links accessible. |
 | **Duplicate management** | Review repeated URLs and choose which copies to move to recoverable Trash. Undo recent moves. |
 | **Import & export** | Transfer OneTab text lists, bookmarks HTML, or full Tab Harbor library JSON. |
+| **Scheduled backups** | Save library JSON to Downloads or encrypted snapshots to a connected Google Drive on your schedule. |
 | **Encrypted Drive sync** | Optionally back up and synchronize encrypted library data through your own Google Drive. |
 | **Portable sharing** | Export standalone HTML lists or publish revocable shared pages using your personal Apps Script bridge. |
 
@@ -118,7 +119,7 @@ You do not have to start over. Tab Harbor supports OneTab text imports directly 
 
 ### Option B — Preserve more of your organization
 
-1. Extract the repository ZIP and open [OneTab-Migration.html](OneTabMigration/OneTab-Migration.html) from your local copy, or double-click `OneTabMigration/START-WINDOWS.bat` on Windows.
+1. Extract the migration companion and open `OneTab-Migration.html`, or double-click `START-WINDOWS.bat` on Windows. [Download the companion ZIP](https://github.com/nhtofa/Tab-Harbor/releases/download/v1.4.0/onetab-migration-1.4.0.zip)
 2. Use a supported source export. See the [migration guide](OneTabMigration/README.md) for the optional read-only snapshot method and supported formats.
 3. Preview the source and prepared output, check counts and review duplicates.
 4. Download the generated bookmarks HTML, then import it into Tab Harbor.
@@ -128,6 +129,12 @@ You do not have to start over. Tab Harbor supports OneTab text imports directly 
 > Keep OneTab installed and retain its original exports until you have verified your imported data. Plain text exports do not include original group names, nesting or flags. The snapshot adapter is best-effort, not an official OneTab API. The companion does not modify your source data; some metadata cannot be transferred.
 
 [Read the complete migration guide →](OneTabMigration/README.md)
+
+## Scheduled backups
+
+Open **Preferences** or **Google Drive**, then choose **Scheduled backups → Add schedule**. For example, save a local JSON copy every day at 09:00 and 18:00, or create an encrypted Drive snapshot every Friday. You can also choose a monthly date, a fixed interval of at least 15 minutes, or a one-time date and time. An update to 1.4.0 starts with no schedules enabled.
+
+**Local JSON file** saves a readable backup under `Tab Harbor Backups` in Chrome’s Downloads location. Chrome asks for optional downloads permission when you enable or manually run a local schedule. Import a local backup through **Import & export → Choose file**. **Google Drive** stores an encrypted snapshot through your existing connection. [Schedule setup and recovery details](TabHarbor/README.md#scheduled-backups)
 
 ## Google Drive backup and sync
 
@@ -183,16 +190,16 @@ The migration companion preserves the names, hierarchy, and ordering available i
 </details>
 
 <details>
-<summary><strong>Where can I download it? Is a Chrome Web Store installation required?</strong></summary>
+<summary><strong>Where can I download it and how do I install it?</strong></summary>
 
-Use the [GitHub source ZIP](https://github.com/nhtofa/Tab-Harbor/archive/refs/heads/main.zip) and follow the unpacked extension instructions above. A Chrome Web Store installation is not required for this method.
+Follow the unpacked extension instructions above to install directly in Chrome. [Download Tab Harbor 1.4.0](https://github.com/nhtofa/Tab-Harbor/releases/download/v1.4.0/tab-harbor-1.4.0.zip)
 
 </details>
 
 <details>
 <summary><strong>How do I keep my saved tabs safe?</strong></summary>
 
-Regularly download a full library JSON to a safe place. Keep your recovery key if encrypted cloud backup is enabled. Do not remove the extension or clear its storage before backing up your library.
+Schedule a local or encrypted Drive backup, or download a full library JSON manually. Keep your recovery key if encrypted cloud backup is enabled. Do not remove the extension or clear its storage before backing up your library.
 
 </details>
 
@@ -258,6 +265,6 @@ Tab Harbor is independent and is not affiliated with OneTab, Google, or the Chro
 <div align="center">
   <img src="TabHarbor/icons/48.png" width="40" height="40" alt="" />
   <p><strong>Give your tabs a place to call home.</strong></p>
-  <p><a href="https://github.com/nhtofa/Tab-Harbor/archive/refs/heads/main.zip">Download Tab Harbor</a> · <a href="https://github.com/nhtofa/Tab-Harbor">Star on GitHub</a> · <a href="https://github.com/nhtofa/Tab-Harbor/issues">Share feedback</a></p>
+  <p><a href="https://github.com/nhtofa/Tab-Harbor/releases/download/v1.4.0/tab-harbor-1.4.0.zip">Download Tab Harbor</a> · <a href="https://github.com/nhtofa/Tab-Harbor">Star on GitHub</a> · <a href="https://github.com/nhtofa/Tab-Harbor/issues">Share feedback</a></p>
   <p>Free. Open source. Built for a less cluttered browser.</p>
 </div>

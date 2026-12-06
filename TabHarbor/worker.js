@@ -4,6 +4,8 @@ import { cleanCopies, searchPredicate } from "./collections.js";
 import { importBookmarks } from "./bookmarks.js";
 import { applyDrop, undoDrop } from "./drop-move.js";
 import { importDroppedLinks } from "./link-drop.js";
+import { createBackupManager, BACKUP_ALARM, emptyBackupSettings } from "./scheduled-backups.js";
+import { createBackupDownloadClient, BACKUP_DOWNLOAD_TARGET } from "./backup-download-client.js";
 const store = chrome.storage.local;
 const deskURL = chrome.runtime.getURL("desk.html");
 const modes = {
@@ -16,13 +18,24 @@ const modes = {
   all: "All windows"
 };
 let queue = Promise.resolve();
+const backupDownloads = createBackupDownloadClient(chrome);
+const backups = createBackupManager({
+  chrome,
+  getState: state,
+  createDownloadURL: backupDownloads.create,
+  releaseDownloadURL: backupDownloads.release,
+  backupDrive: async s => {
+    await sync(s);
+    return C.backup(s.db, s.cloud);
+  }
+});
 function series(fn) {
   const p = queue.then(fn, fn);
   queue = p.catch(() => {});
   return p;
 }
 async function state() {
-  const row = await store.get(["db", "device", "prefs", "cloud", "cache", "status"]);
+  const row = await store.get(["db", "device", "prefs", "cloud", "cache", "status", "backupSettings"]);
   if (!row.device) {
     row.device = M.id();
     await store.set({
@@ -68,6 +81,7 @@ function publicState(s) {
       url: s.cloud.url || ""
     } : null,
     status: s.status || {},
+    backupSettings: s.backupSettings || emptyBackupSettings(),
     dirty: s.cache.dirty
   };
 }
@@ -563,6 +577,14 @@ async function dispatch(a) {
     case "backup":
       await sync(s);
       return C.backup(s.db, s.cloud);
+    case "backupScheduleSave":
+      return backups.save(a.schedule);
+    case "backupScheduleDelete":
+      return backups.remove(a.id);
+    case "backupScheduleToggle":
+      return backups.toggle(a.id, a.enabled);
+    case "backupScheduleRun":
+      return backups.runNow(a.id);
     case "backups":
       if (!s.cloud) throw Error("Connect a Drive folder or web app first.");
       return C.snapshots(s.cloud);
@@ -585,6 +607,7 @@ async function dispatch(a) {
   }
 }
 chrome.runtime.onMessage.addListener((a, sender, send) => {
+  if (a?.target === BACKUP_DOWNLOAD_TARGET) return;
   if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(""))) return;
   series(() => dispatch(a)).then(value => send({
     ok: true,
@@ -628,6 +651,7 @@ chrome.runtime.onInstalled.addListener(() => event(async () => {
   await chrome.alarms.create("periodic", {
     periodInMinutes: 2
   });
+  await backups.tick();
 }));
 chrome.runtime.onStartup.addListener(() => event(async () => {
   const s = await state();
@@ -636,6 +660,7 @@ chrome.runtime.onStartup.addListener(() => event(async () => {
     periodInMinutes: 2
   });
   if (s.prefs.startup) await desk();
+  await backups.tick();
   if (s.cloud) await sync(s);
 }));
 chrome.action.onClicked.addListener(t => event(async () => {
@@ -688,11 +713,25 @@ chrome.commands.onCommand.addListener((k, t) => event(async () => k === "library
   tabId: t?.id
 })));
 chrome.alarms.onAlarm.addListener(alarm => {
+  if (alarm.name === BACKUP_ALARM) return event(() => backups.tick());
   if (["periodic", "flush"].includes(alarm.name)) series(async () => {
+    if (alarm.name === "periodic") await backups.tick();
     const s = await state();
     if (s.cloud) await sync(s);
   }).catch(() => {});
 });
+let watchingDownloads = false;
+function watchDownloads() {
+  if (watchingDownloads || !chrome.downloads?.onChanged) return;
+  chrome.downloads.onChanged.addListener(delta => event(() => backups.downloadChanged(delta)));
+  watchingDownloads = true;
+}
+watchDownloads();
+chrome.permissions.onAdded.addListener(() => {
+  watchDownloads();
+  event(() => backups.tick());
+});
+chrome.permissions.onRemoved.addListener(() => event(() => backups.tick()));
 chrome.omnibox.onInputChanged.addListener((q, suggest) => {
   state().then(s => {
     const matches = searchPredicate(q);
@@ -712,3 +751,6 @@ chrome.omnibox.onInputEntered.addListener((text, disposition) => event(async () 
   });
   return desk(undefined, "search=" + encodeURIComponent(text));
 }));
+// Alarms may be lost on browser restart/update. Register listeners first, then
+// recover persisted jobs and arm the next occurrence on every worker start.
+event(() => backups.tick());

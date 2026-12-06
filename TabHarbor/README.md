@@ -1,6 +1,6 @@
 # Tab Harbor
 
-A Chrome Manifest V3 tab manager with Google Drive backup and sync. The extension runs directly from the extracted folder. No build or package installation is needed.
+A Chrome Manifest V3 tab manager with scheduled local backups and optional encrypted Google Drive backup and sync. The extension runs directly from the extracted folder. No build or package installation is needed.
 
 ## Install
 
@@ -13,13 +13,35 @@ Open **guide.html** for step-by-step setup, backup recovery, and sharing instruc
 
 ## Updating an existing installation
 
-Extract the ZIP and copy its contents into the folder Chrome already uses for Tab Harbor. The new `manifest.json` belongs directly in that folder. Open `chrome://extensions`, click **Reload** on the existing Tab Harbor card and reopen its library. The card should show version **1.3.2**.
+Extract the ZIP and copy its contents into the folder Chrome already uses for Tab Harbor. The new `manifest.json` belongs directly in that folder. Open `chrome://extensions`, click **Reload** on the existing Tab Harbor card and reopen its library. The card should show version **1.4.0**. Updating keeps your existing library and preferences and starts with no schedules enabled.
 
 If you connected Google Drive with version 1.3.1 or earlier, follow the instructions in **guide.html** to update your Apps Script deployment, rotate its pairing token and reconnect your devices with your existing recovery key.
 
+## Scheduled backups
+
+1. Open **Preferences** or **Google Drive** and choose **Scheduled backups → Add schedule**.
+2. Name the schedule, choose **Local JSON file** or a connected **Google Drive**, and set **Repeat**.
+3. Check the next occurrence, select **Enable this schedule**, and choose **Save schedule**. Chrome may ask for optional downloads permission when you enable, resume or manually run a local schedule.
+
+| Repeat | Example |
+| --- | --- |
+| **Daily** | Back up at 09:00 and 18:00 each day. |
+| **Selected weekdays** | Back up on Mondays and Fridays at 17:30. Each selected day uses the same times. |
+| **Monthly** | Back up on day 31 at 19:00. Shorter months use their last day. |
+| **Every interval** | Back up every 6 elapsed hours from a chosen start. Intervals can use minutes, hours, days or weeks and must be at least 15 minutes. |
+| **One time** | Back up at a future date and time. |
+
+Each Chrome profile can have up to 20 schedules and up to 24 distinct times per daily, weekday or monthly schedule. Calendar schedules follow the computer’s timezone. When clocks move forward, a skipped time moves forward by the same amount. When clocks move back, a repeated time runs once. A fixed interval keeps its elapsed duration across clock changes.
+
+Use **Edit**, **Pause**, **Resume**, **Delete** or **Run now** on a schedule. **Run now** leaves its next scheduled time in place. The panel shows the next run, last success or error, and recent activity. Schedule settings and run history stay in this Chrome profile, even when Drive library sync is connected.
+
+Local backups are readable library JSON files in the `Tab Harbor Backups` folder under Chrome’s Downloads location. To restore one, open **Import & export → Choose file** and review the library import preview. Drive backups are encrypted through the existing connection. Recover them through **Google Drive → Show backups**, using the original recovery key. Manage how long backup files are kept in Downloads or Drive.
+
+Chrome must be running for backups to run. After Chrome reopens or the computer wakes, each schedule with missed runs attempts one backup of the current library and resumes its regular timing. Scheduled failures can retry after about 5 minutes, then 10 minutes, for up to three attempts per occurrence. An exhausted one-time schedule shows **Needs a new date**; edit it to schedule another attempt, or use **Run now** for a manual copy. If Chrome revokes access to a Drive-synced folder, use **Google Drive → Renew folder access**. A successful folder backup confirms the encrypted file was written. Drive for desktop controls when it uploads that file.
+
 ## New in 1.3.1 — OneTab migration companion
 
-Use the standalone [OneTab migration utility](../OneTabMigration/README.md) to preserve named groups and folder hierarchy from supported OneTab exports. Download the repository ZIP, extract it, then open `OneTabMigration/START-WINDOWS.bat` or `OneTabMigration/OneTab-Migration.html`. Preview, review duplicates, generate bookmarks HTML and verify the imported subtree. The utility runs offline and is separate from the extension runtime; no new extension permissions or automatic access to OneTab data. Read the migration guide for metadata limitations and read-only extraction instructions.
+Use the standalone OneTab migration utility to preserve named groups and folder hierarchy from supported OneTab exports. Extract the companion ZIP, then open `START-WINDOWS.bat` or `OneTab-Migration.html`. Preview the results, review duplicates, generate bookmarks HTML and verify the imported subtree. The utility processes your files offline in a separate browser page. The migration guide covers metadata limitations and optional read-only extraction. [Download the companion ZIP](https://github.com/nhtofa/Tab-Harbor/releases/download/v1.4.0/onetab-migration-1.4.0.zip) · [Migration guide](https://github.com/nhtofa/Tab-Harbor/tree/main/OneTabMigration)
 
 ## Moving and dropping items in 1.3
 
@@ -57,7 +79,7 @@ While dragging, the status message names the destination. Press Escape to cancel
 | Google Drive for desktop | Choose a dedicated synced subfolder on each computer and use the same generated recovery key. | Export a standalone HTML list. |
 | Personal Google Apps Script web app | Deploy the two files in **google-drive** to your Google account. Pair the extension with its deployment URL, pairing token and recovery key. | Publish a revocable web page with copy, open-all and QR controls. |
 
-The private library is encrypted before leaving Chrome. Backups are dated, and recovery adds a new folder. The two methods use distinct file layouts. Switching methods starts with the current local library. The extension polls for remote changes approximately every two minutes while running and schedules a sync after local edits. Drive for desktop must finish transporting the files between computers. Local JSON and text exports are readable.
+The private library is encrypted before leaving Chrome. The first sync write of each UTC day creates a dated snapshot. **Back up now** and scheduled Drive backups can create additional snapshots even if the library hasn’t changed. Recovery adds a new folder. The two methods use distinct file layouts. Switching methods starts with the current local library. The extension polls for remote changes approximately every two minutes while running and schedules a sync after local edits. Drive for desktop must finish transporting the files between computers. Local JSON and text exports are readable.
 
 ## Features
 
@@ -71,5 +93,7 @@ The private library is encrypted before leaving Chrome. Backups are dated, and r
 ## Verification
 
 Run `node --test tests/*.test.js` from this folder with Node.js 22 or newer. Tests use disposable records and Chrome/Drive test doubles. The setup guide includes the steps to connect a real account. The optional bridge handles encrypted backup objects of up to approximately 25 MB per request and is subject to Apps Script quotas. The folder method avoids that bridge limit.
+
+For the optional real-browser backup check, install Playwright and its Chromium binary separately, then run `node tests/browser-smoke.cjs`. `TAB_HARBOR_PLAYWRIGHT` can point to an existing Playwright package and `TAB_HARBOR_BROWSER` to an existing Chromium executable. The test uses disposable data and profiles, and pregrants downloads permission in a temporary extension copy because headless Chrome cannot answer the native permission dialog. It checks schedule controls, actual downloads and their history URLs, JSON recovery, a closed library page, and browser restart catch-up. The shipped manifest is unchanged by the test.
 
 Tab Harbor is an independent implementation. The source and visual design are original. OneTab is a trademark of OneTab Ltd. Local QR encoding includes the vendored Arase implementation distributed with qrcode-terminal. Notices are in **vendor**.

@@ -13,6 +13,8 @@ async function setup(seed) {
     data = {},
     temp = {},
     alarm = new Map(),
+    downloads = [],
+    blobUrls = new Map(),
     listeners = event(),
     log = [],
     nativeOps = [],
@@ -38,6 +40,7 @@ async function setup(seed) {
     ...x
   }]));
   let next = 50,
+    offscreenOpen = false,
     failWrite = false,
     failCreate = "",
     switchOnRead = 0;
@@ -109,6 +112,18 @@ async function setup(seed) {
     runtime: {
       id: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       getURL: p => domain + p,
+      getContexts: async () => offscreenOpen ? [{documentUrl: domain + "backup-download.html"}] : [],
+      sendMessage: async message => {
+        assert.equal(message.target, "tab-harbor-backup-download");
+        if (!offscreenOpen) throw Error("No backup document");
+        if (message.action === "create") {
+          const url = "blob:" + domain + crypto.randomUUID();
+          blobUrls.set(url, message.content);
+          return {url, remaining: blobUrls.size};
+        }
+        blobUrls.delete(message.url);
+        return {remaining: blobUrls.size};
+      },
       onMessage: listeners,
       onInstalled: event(),
       onStartup: event()
@@ -156,7 +171,26 @@ async function setup(seed) {
     alarms: {
       onAlarm: event(),
       get: async n => alarm.get(n),
-      create: async (n, x) => alarm.set(n, x)
+      create: async (n, x) => alarm.set(n, {name: n, scheduledTime: x.when, ...x}),
+      clear: async n => alarm.delete(n)
+    },
+    permissions: {
+      contains: async () => true,
+      onAdded: event(),
+      onRemoved: event()
+    },
+    offscreen: {
+      createDocument: async () => { offscreenOpen = true; },
+      closeDocument: async () => { offscreenOpen = false; }
+    },
+    downloads: {
+      onChanged: event(),
+      download: async options => {
+        const item = {id: downloads.length + 1, filename: "/Downloads/" + options.filename, state: "in_progress", exists: true, options};
+        downloads.push(item);
+        return item.id;
+      },
+      search: async query => downloads.filter(x => query.id === undefined || x.id === query.id)
     },
     omnibox: {
       onInputEntered: event(),
@@ -165,6 +199,7 @@ async function setup(seed) {
   };
   async function restartWorker() {
     listeners.listeners.length = 0;
+    for (const source of [chrome.runtime.onInstalled, chrome.runtime.onStartup, chrome.alarms.onAlarm, chrome.downloads.onChanged, chrome.permissions.onAdded, chrome.permissions.onRemoved]) source.listeners.length = 0;
     await import("../worker.js?test=" + ++serial);
   }
   await restartWorker();
@@ -187,6 +222,8 @@ async function setup(seed) {
     log,
     groupMeta,
     nativeOps,
+    alarm,
+    downloads,
     failWrite: v => failWrite = v,
     failCreate: v => failCreate = v,
     switchOnRead: v => switchOnRead = v
@@ -213,6 +250,36 @@ test("capture writes storage before closing and leaves pinned, excluded and exte
   assert.ok(w.log.indexOf("persist") < w.log.indexOf("close:1"));
   assert.ok(w.tabs.has(2) && w.tabs.has(3) && w.tabs.has(4));
   assert.equal(all(w.data.db, "tab").length, 1);
+});
+
+test("backup schedules work through the message API and simultaneous lifecycle events start one job", async () => {
+  const w = await setup([{}]);
+  await w.call("capture", {mode: "window", keepOpen: true});
+  const initial = await w.call("state");
+  assert.deepEqual(initial.backupSettings.schedules, []);
+  const rule = await w.call("backupScheduleSave", {schedule: {
+    name: "Worker backup", enabled: true, destination: "local", kind: "daily", times: ["21:00"]
+  }});
+  const due = Date.now() - 1000;
+  w.data.backupSettings.schedules[0].nextRun = due;
+  for (const listener of chrome.alarms.onAlarm.listeners) {
+    listener({name: "tab-harbor-backups"});
+    listener({name: "tab-harbor-backups"});
+  }
+  for (const listener of chrome.runtime.onStartup.listeners) listener();
+  const pending = await w.call("state");
+  assert.equal(w.downloads.length, 1);
+  assert.equal(pending.backupSettings.history[0].status, "running");
+  w.downloads[0].state = "complete";
+  await w.restartWorker();
+  const recovered = await w.call("state");
+  assert.equal(w.downloads.length, 1);
+  assert.equal(recovered.backupSettings.history[0].status, "success");
+  assert.ok(recovered.backupSettings.schedules[0].lastSuccess > due);
+  await w.call("backupScheduleToggle", {id: rule.id, enabled: false});
+  assert.equal((await w.call("state")).backupSettings.schedules[0].enabled, false);
+  await w.call("backupScheduleDelete", {id: rule.id});
+  assert.deepEqual((await w.call("state")).backupSettings.schedules, []);
 });
 test("disk write failure leaves source tabs open", async () => {
   const w = await setup([{}, {}]);

@@ -10,7 +10,7 @@ test("all manifest entry points, HTML resources and ES module dependencies ship 
   const m = JSON.parse(read("manifest.json"));
   assert.equal(m.manifest_version, 3);
   assert.equal(m.background.type, "module");
-  const files = [m.background.service_worker, m.options_page, ...Object.values(m.icons), "desk.html", "guide.html", "popup.html"];
+  const files = [m.background.service_worker, m.options_page, ...Object.values(m.icons), "desk.html", "guide.html", "popup.html", "backup-download.html"];
   const checked = new Set();
   while (files.length) {
     const file = files.pop();

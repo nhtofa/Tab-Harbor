@@ -8,6 +8,7 @@ import { initDrawer, showSwitcher } from "./navigation.js";
 import { createDragController, dropTarget } from "./drag-ui.js";
 import { openMovePicker } from "./move-picker.js";
 import { initLinkDrop } from "./link-drop.js";
+import { renderBackupSchedules } from "./backup-ui.js";
 let s,
   paintSelection,
   view = "library",
@@ -19,6 +20,8 @@ let s,
   token = 0,
   modalJob = false,
   refreshPending = false,
+  backupRefreshPending = false,
+  backupStateVersion = 0,
   sort = "manual",
   pageIndex = 0,
   groupIndex = [],
@@ -145,8 +148,11 @@ function submit(title, fields, fn, caption = "Save") {
 async function refresh() {
   refreshPending = false;
   const v = ++token;
+  const backupVersion = backupStateVersion;
   const result = await request("state");
   if (v !== token) return;
+  if (s && backupVersion !== backupStateVersion) result.backupSettings = s.backupSettings;
+  else backupStateVersion++;
   s = result;
   groupIndex = M.groupTabs(s.db);
   folderIndex = M.all(s.db, "folder").sort(M.order);
@@ -966,6 +972,7 @@ function preferences() {
     say("Preferences saved.");
   }, "primary"));
   page.append(p);
+  page.append(backupPanel());
   const k = panel("Keyboard shortcuts");
   k.append(el("p", "Press / to search the library. In Chrome’s address bar, type 11, press Space, then enter your search. Hold Ctrl, Cmd, or Shift when restoring to keep a saved copy."), button("Chrome shortcut settings", () => chrome.tabs.create({
     url: "chrome://extensions/shortcuts"
@@ -1114,6 +1121,7 @@ function drive() {
       url: chrome.runtime.getURL("guide.html")
     })), button("Connect web app", () => connect("bridge"))));
     page.append(b);
+    page.append(backupPanel());
     return;
   }
   const top = panel(c.mode === "folder" ? "Drive folder · " + c.name : "Drive web app");
@@ -1170,6 +1178,7 @@ function drive() {
     modal("Dated backups", [area]);
   }));
   page.append(b);
+  page.append(backupPanel());
   const shares = panel("Shared pages");
   if (c.mode === "bridge") {
     shares.append(button("Manage shared pages", async () => {
@@ -1194,6 +1203,26 @@ function drive() {
     url: chrome.runtime.getURL("guide.html")
   })));
   page.append(shares);
+}
+function backupPanel() {
+  backupRefreshPending = false;
+  return renderBackupSchedules({state: s, refresh: refreshBackupPanel, modal, close});
+}
+async function refreshBackupPanel() {
+  const version = ++backupStateVersion;
+  const {backupSettings} = await request("state");
+  if (version === backupStateVersion) updateBackupSettings(backupSettings);
+}
+function updateBackupSettings(settings) {
+  backupStateVersion++;
+  s.backupSettings = settings;
+  backupRefreshPending = true;
+  refreshBackupPanelWhenIdle();
+}
+function refreshBackupPanelWhenIdle() {
+  if (!backupRefreshPending || dialog.open || itemDrag.active) return;
+  const panel = $("#backup-schedules");
+  if (panel) panel.replaceWith(backupPanel());
 }
 const saveWindow = $("#save");
 saveWindow.prepend(icon("save"));
@@ -1250,6 +1279,7 @@ chrome.storage.onChanged.addListener((change, area) => {
       text: ""
     });
   }
+  if (change.backupSettings) updateBackupSettings(change.backupSettings.newValue);
   // The next navigation or blur picks up updates deferred during editing.
   if (!change.db && !change.prefs && !change.cloud && !(view === "drive" && change.status)) return;
   refreshPending = true;
@@ -1262,6 +1292,7 @@ chrome.storage.onChanged.addListener((change, area) => {
   }, 100);
 });
 function refreshWhenIdle() {
+  refreshBackupPanelWhenIdle();
   if (!refreshPending || ["settings", "transfer"].includes(view)) return;
   clearTimeout(timer);
   timer = setTimeout(() => {
