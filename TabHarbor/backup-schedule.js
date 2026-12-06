@@ -25,8 +25,10 @@ export function normalizeSchedule(raw, now = Date.now()) {
   if (!raw || typeof raw !== "object") throw new Error("Enter a backup schedule.");
   const {destination, kind} = raw;
   if (destination !== "local" && destination !== "drive") throw new Error("Choose a backup destination.");
+  const mode = raw.mode === undefined ? "separate" : raw.mode;
+  if (mode !== "separate" && mode !== "overwrite") throw new Error("Choose a backup mode: separate files or overwrite.");
   const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 80).trimEnd() : "";
-  const schedule = {name: name || "Backup", enabled: raw.enabled === true, destination, kind};
+  const schedule = {name: name || "Backup", enabled: raw.enabled === true, destination, mode, kind};
 
   switch (kind) {
     case "daily":

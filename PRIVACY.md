@@ -1,6 +1,6 @@
 # Tab Harbor privacy policy
 
-Effective December 6, 2026 · Applies to Tab Harbor 1.4.0 and the included OneTab Migration companion.
+Effective December 6, 2026 · Applies to Tab Harbor 1.5.0 and the included OneTab Migration companion.
 
 ## Data handled and purpose
 
@@ -13,6 +13,8 @@ The working library and, if configured, cloud connection settings (including rec
 You choose whether to create and enable backup schedules. Schedule settings and recent run records, including times, results and filenames where applicable, stay in the Chrome profile where you created the schedule, even with Drive sync connected.
 
 Local scheduled backups are readable JSON files in the `Tab Harbor Backups` folder under Chrome’s Downloads location. They contain the library data used by the existing JSON importer. Tab Harbor stores connection settings, the recovery key and the pairing token separately from the library. Drive schedules encrypt the library data and write it through your chosen Drive connection.
+
+Each schedule can keep separate backup files or overwrite its own current backup file. Switching modes leaves earlier files available. The Apps Script bridge creates a replacement before moving prior files for that overwrite schedule to Drive Trash; its Script Properties record which encrypted file is current. Drive's automatic daily sync snapshots are kept separately from scheduled overwrite files.
 
 ## Optional connections and sharing
 

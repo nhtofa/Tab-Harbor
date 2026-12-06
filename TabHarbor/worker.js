@@ -24,9 +24,9 @@ const backups = createBackupManager({
   getState: state,
   createDownloadURL: backupDownloads.create,
   releaseDownloadURL: backupDownloads.release,
-  backupDrive: async s => {
+  backupDrive: async (s, options) => {
     await sync(s);
-    return C.backup(s.db, s.cloud);
+    return C.backup(s.db, s.cloud, options);
   }
 });
 function series(fn) {

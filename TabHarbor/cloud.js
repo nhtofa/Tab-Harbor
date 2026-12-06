@@ -151,7 +151,7 @@ async function writeFile(dir, name, data) {
   }
 }
 const headName = /^harbor-device-[0-9a-f-]{36}\.json$/;
-const backupName = /^harbor-backup-[\dT_Z-]+-[0-9a-f-]{36}\.json$/;
+const backupName = /^harbor-backup-(?:[\dT_Z-]+|latest)-[0-9a-f-]{36}\.json$/;
 const suffixDate = () => new Date().toISOString().replace(/[:.]/g, "_");
 export async function syncFolder(db, cfg, cache, device, getDir = directory) {
   if (!validId(device)) throw Error("Invalid device.");
@@ -188,18 +188,31 @@ export async function syncFolder(db, cfg, cache, device, getDir = directory) {
     day: cache.day || ""
   };
 }
-export async function backup(db, cfg) {
+export async function backup(db, cfg, options = {}, {call = rpc, getDir = directory} = {}) {
+  const mode = options.mode === undefined ? "separate" : options.mode;
+  if (mode !== "separate" && mode !== "overwrite") throw Error("Choose a valid backup mode.");
+  if (mode === "overwrite" && !validId(options.scheduleId)) throw Error("Choose a valid backup schedule.");
   const packet = await seal(db, cfg.key);
-  if (cfg.mode === "bridge") return rpc(cfg, "backup", {
-    packet
-  });
-  const name = "harbor-backup-" + suffixDate() + "-" + crypto.randomUUID() + ".json";
-  await writeFile(await directory(cfg), name, packet);
+  if (cfg.mode === "bridge") {
+    if (mode === "separate") return call(cfg, "backup", {packet});
+    try {
+      return await call(cfg, "backupOverwrite", {packet, scheduleId: options.scheduleId.toLowerCase()});
+    } catch (error) {
+      if (/^Unknown action\.?$/i.test(String(error?.message || error))) {
+        throw Error("Update the Google Drive bridge's Code.gs and redeploy the web app to use overwrite backups.");
+      }
+      throw error;
+    }
+  }
+  const name = mode === "overwrite"
+    ? "harbor-backup-latest-" + options.scheduleId.toLowerCase() + ".json"
+    : "harbor-backup-" + suffixDate() + "-" + crypto.randomUUID() + ".json";
+  await writeFile(await getDir(cfg), name, packet);
   return name;
 }
-export async function snapshots(cfg) {
-  if (cfg.mode === "bridge") return rpc(cfg, "backups");
-  const dir = await directory(cfg),
+export async function snapshots(cfg, {call = rpc, getDir = directory} = {}) {
+  if (cfg.mode === "bridge") return call(cfg, "backups");
+  const dir = await getDir(cfg),
     list = [];
   for await (const [name, handle] of dir.entries()) if (handle.kind === "file" && backupName.test(name)) list.push({
     id: name,
@@ -207,12 +220,12 @@ export async function snapshots(cfg) {
   });
   return list.sort((a, b) => b.date - a.date);
 }
-export async function readBackup(cfg, id) {
-  if (cfg.mode === "bridge") return unseal(await rpc(cfg, "readBackup", {
+export async function readBackup(cfg, id, {call = rpc, getDir = directory} = {}) {
+  if (cfg.mode === "bridge") return unseal(await call(cfg, "readBackup", {
     id
   }), cfg.key);
   if (!backupName.test(id)) throw Error("Invalid backup name.");
-  return unseal(await readFile(await directory(cfg), id), cfg.key);
+  return unseal(await readFile(await getDir(cfg), id), cfg.key);
 }
 export function stateCopy(db, device, source, title, api) {
   validate(source);

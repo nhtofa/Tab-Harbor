@@ -38,6 +38,12 @@ function save_(name, data) {
 function goodId_(x) {
   return typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
 }
+function goodScheduleId_(x) {
+  return typeof x === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(x);
+}
+function latestId_(x) {
+  return typeof x === "string" && x.startsWith("latest-") && goodScheduleId_(x.slice(7));
+}
 function same_(a, b) {
   if (!goodId_(a) || !goodId_(b)) return false;
   let diff = 0;
@@ -124,13 +130,38 @@ function action_(props, a) {
         save_("backup-" + key + ".json", packet_(a.packet));
         return key;
       }
+    case "backupOverwrite":
+      {
+        if (!goodScheduleId_(a.scheduleId)) throw Error("Invalid backup schedule.");
+        const key = "latest-" + a.scheduleId, name = "backup-" + key + ".json";
+        // Create first: setContent has a 10 MB limit, below the encrypted packet
+        // limit. The pointer publishes one confirmed copy even if cleanup stops.
+        const f = save_(name, packet_(a.packet));
+        props.setProperty("backup:" + key, f.getId());
+        try {
+          const previous = root_().getFilesByName(name);
+          while (previous.hasNext()) {
+            const old = previous.next();
+            if (old.getId() !== f.getId() && !old.isTrashed()) old.setTrashed(true);
+          }
+        } catch (error) {
+          throw Error("The current backup was saved, but the previous copy could not be retired. Retry this backup.");
+        }
+        return key;
+      }
     case "backups":
       return list_("backup");
     case "readBackup":
       {
-        if (!goodId_(a.id)) throw Error("Invalid backup.");
-        const f = file_("backup-" + a.id + ".json");
-        if (!f) throw Error("Backup unavailable.");
+        if (!goodId_(a.id) && !latestId_(a.id)) throw Error("Invalid backup.");
+        let f;
+        if (latestId_(a.id)) {
+          const pointer = props.getProperty("backup:" + a.id);
+          if (pointer) {
+            try { f = DriveApp.getFileById(pointer); } catch (ignore) {}
+          }
+        } else f = file_("backup-" + a.id + ".json");
+        if (!f || f.isTrashed() || f.getName() !== "backup-" + a.id + ".json") throw Error("Backup unavailable.");
         return data_(f);
       }
     case "share":
@@ -170,11 +201,13 @@ function action_(props, a) {
 function list_(prefix) {
   const out = [],
     it = root_().getFiles();
-  const rx = new RegExp("^" + prefix + "-([0-9a-f]{64})\\.json$");
+  const rx = new RegExp("^" + prefix + "-([0-9a-f]{64}" + (prefix === "backup" ? "|latest-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}" : "") + ")\\.json$");
+  const props = PropertiesService.getScriptProperties();
   while (it.hasNext()) {
     const f = it.next(),
       m = rx.exec(f.getName());
     if (m && !f.isTrashed()) {
+      if (latestId_(m[1]) && props.getProperty("backup:" + m[1]) !== f.getId()) continue;
       const entry = {
         id: m[1],
         date: f.getDateCreated().getTime()

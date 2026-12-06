@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tab Harbor",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Save, organize and restore browser tabs. Back up and sync encrypted collections through your Google Drive.",
   "minimum_chrome_version": "120",
   "permissions": [

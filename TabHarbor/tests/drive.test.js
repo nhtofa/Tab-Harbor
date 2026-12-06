@@ -113,6 +113,7 @@ function bridge() {
     cfg,
     call,
     ctx,
+    folder,
     files,
     props
   };
@@ -368,4 +369,128 @@ test("two Drive folder writers retain offline edits and dated encrypted backups"
     dirty: true
   }, M.id(), provider));
   assert.deepEqual(dir.contents, before);
+});
+
+test("folder backup modes keep separate archives and one recoverable current file per schedule", async () => {
+  const dir = memoryDir(), deps = {getDir: async () => dir}, cfg = {mode: "folder", key: C.newKey()};
+  const {db, d, t} = lib(), scheduleId = M.id(), otherId = M.id();
+  const firstArchive = await C.backup(db, cfg, undefined, deps);
+  const secondArchive = await C.backup(db, cfg, {mode: "separate"}, deps);
+  assert.notEqual(firstArchive, secondArchive);
+  const first = await C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps);
+  const other = await C.backup(db, cfg, {mode: "overwrite", scheduleId: otherId}, deps);
+  const previous = await C.readBackup(cfg, first, deps);
+  M.update(db, d, t, {note: "Newest snapshot"});
+  const second = await C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps);
+  assert.equal(first, second);
+  assert.match(first, /^harbor-backup-latest-/);
+  assert.notEqual(first, other);
+  assert.equal(dir.contents.size, 4);
+  assert.deepEqual(await C.readBackup(cfg, second, deps), db);
+  assert.deepEqual(await C.readBackup(cfg, other, deps), previous);
+  assert.deepEqual(new Set((await C.snapshots(cfg, deps)).map(x => x.id)), new Set([firstArchive, secondArchive, first, other]));
+  assert.ok(![...dir.contents.values()].join("").includes("Newest snapshot"));
+  const before = new Map(dir.contents);
+  const getHandle = dir.getFileHandle;
+  let aborted = false;
+  dir.getFileHandle = async (...args) => {
+    const handle = await getHandle(...args);
+    return {...handle, createWritable: async () => {
+      const writer = await handle.createWritable();
+      return {...writer,
+        write: async text => {await writer.write(text); throw Error("disk full");},
+        abort: async () => {aborted = true; await writer.abort();}
+      };
+    }};
+  };
+  M.update(db, d, t, {note: "This failed write must not replace the saved file"});
+  await assert.rejects(C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps), /disk full/);
+  assert.equal(aborted, true);
+  assert.deepEqual(dir.contents, before);
+});
+
+test("backup adapters reject unsupported modes and unsafe schedule IDs before writes", async () => {
+  const {db} = lib(), cfg = {mode: "folder", key: C.newKey()};
+  const deps = {getDir: async () => {throw Error("must not write");}};
+  for (const mode of [null, "", "replace", 2]) {
+    await assert.rejects(C.backup(db, cfg, {mode}, deps), /backup mode/i);
+  }
+  for (const scheduleId of [undefined, "../library", "", 5]) {
+    await assert.rejects(C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps), /schedule/i);
+  }
+});
+
+test("bridge overwrite is isolated from archives, returns a stable ID and restores latest encrypted data", async () => {
+  const {cfg, call, files} = bridge(), deps = {call};
+  const {db, d, t} = lib(), scheduleId = M.id(), otherId = M.id();
+  const archived = await C.backup(db, cfg, undefined, deps);
+  const first = await C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps);
+  const other = await C.backup(db, cfg, {mode: "overwrite", scheduleId: otherId}, deps);
+  const old = structuredClone(db);
+  M.update(db, d, t, {note: "Replacement"});
+  const second = await C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps);
+  assert.equal(first, "latest-" + scheduleId);
+  assert.equal(first, second);
+  assert.equal([...files.values()].filter(f => f.live()).length, 3);
+  assert.deepEqual(await C.readBackup(cfg, first, deps), db);
+  assert.deepEqual(await C.readBackup(cfg, other, deps), old);
+  assert.deepEqual(await C.readBackup(cfg, archived, deps), old);
+  assert.deepEqual(new Set((await C.snapshots(cfg, deps)).map(x => x.id)), new Set([archived, first, other]));
+  const before = files.size;
+  await assert.rejects(call(cfg, "backupOverwrite", {scheduleId: "../library", packet: await C.seal(db, cfg.key)}), /schedule/i);
+  await assert.rejects(call(cfg, "backupOverwrite", {scheduleId, packet: {format: "wrong"}}), /encrypted library/i);
+  assert.equal(files.size, before);
+});
+
+test("bridge overwrite preserves the last confirmed backup when replacement creation or publication fails", async () => {
+  const {cfg, call, folder, props} = bridge(), deps = {call}, {db, d, t} = lib(), scheduleId = M.id();
+  const id = await C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps), old = structuredClone(db);
+  M.update(db, d, t, {note: "New data"});
+  const create = folder.createFile;
+  folder.createFile = () => {throw Error("Drive unavailable");};
+  await assert.rejects(C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps), /Drive unavailable/);
+  assert.deepEqual(await C.readBackup(cfg, id, deps), old);
+  folder.createFile = create;
+  const set = props.set.bind(props);
+  props.set = () => {throw Error("Properties unavailable");};
+  await assert.rejects(C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps), /Properties unavailable/);
+  assert.deepEqual(await C.readBackup(cfg, id, deps), old);
+  props.set = set;
+  await C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps);
+  assert.deepEqual(await C.readBackup(cfg, id, deps), db);
+  assert.equal((await C.snapshots(cfg, deps)).length, 1);
+});
+
+test("bridge cleanup failures remain visible and the current replacement stays recoverable", async () => {
+  const {cfg, call, files} = bridge(), deps = {call}, {db, d, t} = lib(), scheduleId = M.id();
+  const id = await C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps);
+  const oldFile = [...files.values()][0], retire = oldFile.setTrashed;
+  oldFile.setTrashed = () => {throw Error("cannot trash");};
+  M.update(db, d, t, {note: "Replacement must stay available"});
+  await assert.rejects(C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps), /previous copy.*retir/i);
+  assert.deepEqual(await C.readBackup(cfg, id, deps), db);
+  assert.equal((await C.snapshots(cfg, deps)).length, 1);
+  oldFile.setTrashed = retire;
+  await C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps);
+  assert.equal([...files.values()].filter(f => f.live()).length, 1);
+});
+
+test("bridge overwrite keeps encrypted packets above 10 MB supported", async () => {
+  const {cfg, call} = bridge(), deps = {call}, {db, d, t} = lib(), scheduleId = M.id();
+  await C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps);
+  M.update(db, d, t, {note: "x".repeat(8 * 1024 * 1024)});
+  const id = await C.backup(db, cfg, {mode: "overwrite", scheduleId}, deps);
+  const packet = await call(cfg, "readBackup", {id});
+  assert.ok(JSON.stringify(packet).length > 10 * 1024 * 1024);
+  assert.deepEqual(await C.unseal(packet, cfg.key), db);
+  assert.equal((await C.snapshots(cfg, deps)).length, 1);
+});
+
+test("older bridges give clear overwrite setup guidance without silently creating archives", async () => {
+  const {db} = lib(), cfg = {mode: "bridge", key: C.newKey()}, ops = [];
+  await assert.rejects(C.backup(db, cfg, {mode: "overwrite", scheduleId: M.id()}, {call: async (c, op) => {
+    ops.push(op);
+    throw Error("Unknown action.");
+  }}), /update.*Code\.gs.*redeploy/i);
+  assert.deepEqual(ops, ["backupOverwrite"]);
 });

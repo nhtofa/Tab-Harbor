@@ -126,7 +126,7 @@ test("the editor switches recurrence fields and saves selected weekdays and dist
   findButton(dialog, "Save schedule").click();
   await settle();
   assert.deepEqual(messages, [{op: "backupScheduleSave", schedule: {
-    name: "Work backup", enabled: false, destination: "local", kind: "weekly",
+    name: "Work backup", enabled: false, destination: "local", kind: "weekly", mode: "separate",
     times: ["09:00", "17:30"], weekdays: [1, 5]
   }}]);
   assert.deepEqual(permissions, []);
@@ -139,6 +139,7 @@ test("an enabled local save requests permission inside the click and denial leav
   findButton(root, "Add schedule").click();
   const name = field(dialog, "name");
   set(name, "Keep this name");
+  set(field(dialog, "mode"), "overwrite");
   field(dialog, "enabled").checked = true;
   findButton(dialog, "Save schedule").click();
   assert.deepEqual(permissions, [{permissions: ["downloads"]}]);
@@ -146,6 +147,7 @@ test("an enabled local save requests permission inside the click and denial leav
   assert.match(alertText(dialog), /downloads permission/i);
   assert.equal(dialog.open, true);
   assert.equal(name.value, "Keep this name");
+  assert.equal(field(dialog, "mode").value, "overwrite");
   assert.deepEqual(messages, []);
   assert.equal(refreshes(), 0);
 });
@@ -178,7 +180,7 @@ test("the editor handles monthly, interval and one-time fields and validates dis
   findButton(dialog, "Save schedule").click();
   await settle();
   assert.deepEqual(messages, [{op: "backupScheduleSave", schedule: {
-    name: "Backup", enabled: true, destination: "drive", kind: "once", onceAt: new Date(2099, 4, 9, 19, 45).getTime()
+    name: "Backup", enabled: true, destination: "drive", kind: "once", mode: "separate", onceAt: new Date(2099, 4, 9, 19, 45).getTime()
   }}]);
   assert.deepEqual(permissions, []);
 });
@@ -190,7 +192,7 @@ test("a disconnected Drive schedule can be saved paused", async () => {
   findButton(dialog, "Save schedule").click();
   await settle();
   assert.deepEqual(messages, [{op: "backupScheduleSave", schedule: {
-    name: "Backup", enabled: false, destination: "drive", kind: "daily", times: ["09:00"]
+    name: "Backup", enabled: false, destination: "drive", kind: "daily", mode: "separate", times: ["09:00"]
   }}]);
   assert.deepEqual(permissions, []);
   assert.equal(dialog.open, false);
@@ -213,15 +215,16 @@ test("existing schedules display outcomes and provide edit, pause, resume, run a
     assert.ok(root.textContent.includes(text), text);
   }
   const startDate = new Date(1882861200000).toLocaleString([], {dateStyle: "medium", timeStyle: "short"});
-  assert.ok(root.textContent.includes("In progress · Local JSON file · " + startDate));
+  assert.ok(root.textContent.includes("In progress · Local JSON file · Separate files · " + startDate));
   assert.match(root.textContent, /Local timezone/);
   findButton(root, "Edit").click();
   assert.equal(field(dialog, "name").value, schedule.name);
+  assert.equal(field(dialog, "mode").value, "separate");
   field(dialog, "enabled").checked = false;
   findButton(dialog, "Save schedule").click();
   await settle();
   assert.deepEqual(messages.shift(), {op: "backupScheduleSave", schedule: {
-    id: "local", name: schedule.name, kind: "daily", times: ["08:00"], destination: "local", enabled: false
+    id: "local", name: schedule.name, kind: "daily", times: ["08:00"], destination: "local", mode: "separate", enabled: false
   }});
   findButton(root, "Pause").click();
   await settle();
@@ -240,6 +243,68 @@ test("existing schedules display outcomes and provide edit, pause, resume, run a
   findButton(dialog, "Delete schedule").click();
   await settle();
   assert.deepEqual(messages, [{op: "backupScheduleDelete", id: "local"}]);
+});
+
+test("new schedules default to separate files and can save overwrite mode with a clear explanation", async () => {
+  const {root, dialog, messages, permissions} = fixture();
+  findButton(root, "Add schedule").click();
+  const mode = field(dialog, "mode");
+  assert.equal(mode.value, "separate");
+  assert.match(dialog.textContent, /Separate files — keep every backup/);
+  assert.match(dialog.textContent, /Overwrite — keep one current backup/);
+  assert.match(dialog.textContent, /new dated backup file/);
+  set(mode, "overwrite");
+  assert.match(dialog.textContent, /one current file for this schedule/);
+  assert.match(dialog.textContent, /Switching modes keeps existing backup files/);
+  field(dialog, "enabled").checked = true;
+  findButton(dialog, "Save schedule").click();
+  assert.deepEqual(permissions, [{permissions: ["downloads"]}]);
+  await settle();
+  assert.equal(messages[0].schedule.mode, "overwrite");
+  assert.equal(messages[0].schedule.enabled, true);
+});
+
+test("editing preserves overwrite mode and displays each run's mode independently of the current schedule", async () => {
+  const schedule = {id: "current", name: "Latest copy", kind: "daily", destination: "local", times: ["09:00"], mode: "overwrite"};
+  const {root, dialog, messages} = fixture({
+    schedules: [schedule],
+    history: [
+      {name: "Latest copy", destination: "local", mode: "overwrite", status: "success", startedAt: 1882861200000},
+      {name: "Earlier copy", destination: "local", mode: "separate", status: "success", startedAt: 1882774800000}
+    ]
+  });
+  assert.match(root.textContent, /Local JSON file · Overwrite · Daily at 09:00/);
+  assert.match(root.textContent, /Succeeded · Local JSON file · Overwrite/);
+  assert.match(root.textContent, /Succeeded · Local JSON file · Separate files/);
+  findButton(root, "Edit").click();
+  assert.equal(field(dialog, "mode").value, "overwrite");
+  set(field(dialog, "name"), "Renamed latest copy");
+  findButton(dialog, "Save schedule").click();
+  await settle();
+  assert.equal(messages[0].schedule.id, "current");
+  assert.equal(messages[0].schedule.mode, "overwrite");
+  findButton(root, "Edit").click();
+  set(field(dialog, "mode"), "separate");
+  findButton(dialog, "Save schedule").click();
+  await settle();
+  assert.equal(messages[1].schedule.mode, "separate");
+});
+
+test("only Drive bridge overwrite mode shows the deployment update guidance", () => {
+  const {root, dialog, state} = fixture({cloud: {mode: "bridge"}});
+  findButton(root, "Add schedule").click();
+  const hint = find(dialog, n => n.className === "hint backup-bridge-hint");
+  assert.equal(visible(hint), false);
+  set(field(dialog, "destination"), "drive");
+  assert.equal(visible(hint), false);
+  set(field(dialog, "mode"), "overwrite");
+  assert.equal(visible(hint), true);
+  assert.match(hint.textContent, /Code\.gs.*redeploy/i);
+  set(field(dialog, "destination"), "local");
+  assert.equal(visible(hint), false);
+  state.cloud = {mode: "folder"};
+  set(field(dialog, "destination"), "drive");
+  assert.equal(visible(hint), false);
 });
 
 test("run now checks local permission and Drive connection before sending a request", async () => {
@@ -351,11 +416,13 @@ test("Desk refreshes backup status after a dialog closes or saves without losing
   findButton(original, "Add schedule").click();
   const draft = field(nodes.dialog, "name");
   draft.value = "Unsaved schedule";
+  set(field(nodes.dialog, "mode"), "overwrite");
   storageChanged({backupSettings: {newValue: {
     schedules: [{id: "new", name: "From another tab", kind: "daily", times: ["08:00"], destination: "local"}], history: []
   }}}, "local");
   assert.equal(getPanel(), original);
   assert.equal(draft.value, "Unsaved schedule");
+  assert.equal(field(nodes.dialog, "mode").value, "overwrite");
   nodes.dialog.close();
   assert.notEqual(getPanel(), original);
   assert.match(getPanel().textContent, /From another tab/);

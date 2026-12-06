@@ -2,10 +2,12 @@ import {el, input, label, select, request, say} from "./view.js";
 import {normalizeSchedule, nextOccurrence, describeSchedule, MAX_SCHEDULES, MAX_TIMES} from "./backup-schedule.js";
 
 const destinations = [["local", "Local JSON file"], ["drive", "Google Drive"]];
+const modes = [["separate", "Separate files — keep every backup"], ["overwrite", "Overwrite — keep one current backup"]];
 const kinds = [["daily", "Daily"], ["weekly", "Selected weekdays"], ["monthly", "Monthly"], ["interval", "Every interval"], ["once", "One time"]];
 const units = [["minutes", "Minutes"], ["hours", "Hours"], ["days", "Days"], ["weeks", "Weeks"]];
 const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const destinationName = value => destinations.find(([key]) => key === value)?.[1] || value;
+const modeName = value => value === "overwrite" ? "Overwrite" : "Separate files";
 const zoneText = () => "Local timezone · " + Intl.DateTimeFormat().resolvedOptions().timeZone;
 const dateText = value => Number.isFinite(value) ? new Date(value).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}) : "—";
 
@@ -81,6 +83,10 @@ function scheduleEditor({schedule = {}, state, refresh, modal, close}) {
   const destination = select(destinations, schedule.destination);
   destination.name = "destination";
   const destinationHint = el("p", "", "hint backup-destination-hint");
+  const mode = select(modes, schedule.mode ?? "separate");
+  mode.name = "mode";
+  const modeHint = el("p", "", "hint backup-mode-hint");
+  const bridgeHint = el("p", "For an existing Apps Script connection, update Code.gs and redeploy the web app to support overwrite mode.", "hint backup-bridge-hint");
   const enabled = input("", "checkbox");
   enabled.name = "enabled";
   enabled.checked = schedule.enabled === true;
@@ -162,7 +168,7 @@ function scheduleEditor({schedule = {}, state, refresh, modal, close}) {
   }
 
   function readSchedule() {
-    const raw = {name: name.value, kind: kind.value, destination: destination.value, enabled: enabled.checked};
+    const raw = {name: name.value, kind: kind.value, destination: destination.value, mode: mode.value, enabled: enabled.checked};
     if (raw.kind === "interval") Object.assign(raw, {every: Number(every.value), unit: unit.value, startAt: startAt.timestamp()});
     else if (raw.kind === "once") raw.onceAt = onceAt.timestamp();
     else {
@@ -177,6 +183,10 @@ function scheduleEditor({schedule = {}, state, refresh, modal, close}) {
     destinationHint.textContent = destination.value === "local"
       ? "JSON files are saved in Chrome’s Downloads / Tab Harbor Backups folder."
       : state.cloud ? "Backups are encrypted before saving to Google Drive." : "Drive backups are encrypted. Connect Google Drive to enable or run them.";
+    modeHint.textContent = (mode.value === "overwrite"
+      ? "Keeps one current file for this schedule. Each run replaces that file."
+      : "Each run creates a new dated backup file.") + " Switching modes keeps existing backup files.";
+    bridgeHint.hidden = !(destination.value === "drive" && mode.value === "overwrite" && state.cloud?.mode === "bridge");
     const calendar = ["daily", "weekly", "monthly"].includes(kind.value);
     timesBox.hidden = !calendar;
     weekdaysBox.hidden = kind.value !== "weekly";
@@ -196,10 +206,11 @@ function scheduleEditor({schedule = {}, state, refresh, modal, close}) {
     updatePreview();
   }
 
-  for (const control of [kind, destination, enabled, unit, ...weekdays.map(({check}) => check)]) control.addEventListener("change", onChange);
+  for (const control of [kind, destination, mode, enabled, unit, ...weekdays.map(({check}) => check)]) control.addEventListener("change", onChange);
   for (const control of [name, monthDay, every, startAt.control, onceAt.control]) control.addEventListener("input", onChange);
   fields.append(
-    label("Name", name), label("Destination", destination), destinationHint, label("Repeat", kind), enabledLabel,
+    label("Name", name), label("Destination", destination), destinationHint, label("Backup mode", mode), modeHint, bridgeHint,
+    label("Repeat", kind), enabledLabel,
     weekdaysBox, monthlyBox, timesBox, intervalBox, onceBox, el("p", zoneText(), "hint"), preview, issue
   );
   const save = requestButton("Save schedule", () => {
@@ -224,7 +235,7 @@ function scheduleRow(schedule, {state, refresh, modal, close, issue}) {
   const heading = el("div", undefined, "backup-schedule-heading");
   const status = schedule.exhausted ? "Needs a new date" : schedule.completed ? "Completed" : schedule.enabled ? "Enabled" : "Paused";
   heading.append(el("h3", schedule.name), el("span", status, "muted"));
-  const summary = el("p", `${destinationName(schedule.destination)} · ${describeSchedule(schedule)}`, "muted");
+  const summary = el("p", `${destinationName(schedule.destination)} · ${modeName(schedule.mode)} · ${describeSchedule(schedule)}`, "muted");
   const details = el("dl", undefined, "backup-details");
   const metadata = [["Next run", dateText(schedule.enabled ? schedule.nextRun : null)], ["Last success", dateText(schedule.lastSuccess || null)]];
   if (schedule.retryAt != null) metadata.push(["Retry", dateText(schedule.retryAt)]);
@@ -276,7 +287,7 @@ function renderHistory(history) {
   const labels = {running: "In progress", success: "Succeeded", error: "Failed"};
   for (const run of history) {
     const row = el("li");
-    row.append(el("b", run.name), el("p", `${labels[run.status]} · ${destinationName(run.destination)} · ${dateText(run.finishedAt || run.startedAt)}`, "muted"));
+    row.append(el("b", run.name), el("p", `${labels[run.status]} · ${destinationName(run.destination)} · ${modeName(run.mode)} · ${dateText(run.finishedAt || run.startedAt)}`, "muted"));
     if (run.error) row.append(el("p", run.error, "error"));
     else if (run.status === "success" && run.fileName) row.append(el("p", run.fileName, "hint"));
     list.append(row);

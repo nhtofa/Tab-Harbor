@@ -47,6 +47,7 @@ test("normalization keeps only configuration fields and sorts distinct times and
     name: "Morning and evening",
     enabled: true,
     destination: "local",
+    mode: "separate",
     kind: "daily",
     times: ["08:00", "17:30"]
   });
@@ -54,6 +55,7 @@ test("normalization keeps only configuration fields and sorts distinct times and
     name: "Backup",
     enabled: false,
     destination: "drive",
+    mode: "separate",
     kind: "weekly",
     weekdays: [1, 5],
     times: ["09:00"]
@@ -64,6 +66,16 @@ test("normalization keeps only configuration fields and sorts distinct times and
   const times = Array.from({length: MAX_TIMES}, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
   assert.deepEqual(normalizeSchedule({...daily, times: [...times, "08:00"]}, now).times, times);
   assert.throws(() => normalizeSchedule({...daily, times: [...times, "08:01"]}, now), /24.*times/i);
+});
+
+test("backup mode defaults to separate, accepts overwrite, and rejects invalid values", () => {
+  assert.equal(normalizeSchedule(daily, now).mode, "separate");
+  for (const mode of ["separate", "overwrite"]) {
+    assert.equal(normalizeSchedule({...daily, mode}, now).mode, mode);
+  }
+  for (const mode of [null, "", "other", "OVERWRITE", true, 1]) {
+    assert.throws(() => normalizeSchedule({...daily, mode}, now), /backup mode/i);
+  }
 });
 
 test("validation rejects invalid destination, recurrence, and relevant calendar fields", () => {
@@ -186,7 +198,7 @@ test("validation enforces at least fifteen elapsed minutes and valid numeric tim
 
 test("one-time rules can only be saved in the future and expire at their scheduled time", () => {
   const rule = normalizeSchedule({...once, startAt: now}, now);
-  assert.deepEqual(rule, {name: "Backup", enabled: false, destination: "drive", kind: "once", onceAt: once.onceAt});
+  assert.deepEqual(rule, {name: "Backup", enabled: false, destination: "drive", mode: "separate", kind: "once", onceAt: once.onceAt});
   assert.equal(nextOccurrence(rule, once.onceAt - 1), once.onceAt);
   assert.equal(nextOccurrence(rule, once.onceAt), null);
   assert.equal(nextOccurrence(rule, once.onceAt + 1), null);

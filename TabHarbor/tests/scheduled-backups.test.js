@@ -8,7 +8,7 @@ const at = value => Date.parse(value + "Z");
 
 function setup() {
   let clock = at("2026-12-06T08:00:00"), permission = true, permissionDelay = 0, downloadError = "", driveError = "", immediate = false;
-  const data = {}, alarms = new Map(), downloads = new Map(), requests = [], driveWrites = [], blobContents = new Map(), released = [];
+  const data = {}, alarms = new Map(), downloads = new Map(), requests = [], driveWrites = [], driveOptions = [], blobContents = new Map(), released = [];
   const db = M.blank(), device = M.id();
   const group = M.create(db, device, "group", {title: "Research"});
   M.create(db, device, "tab", {parent: group.id, url: "https://example.org/", title: "বাংলা notes", note: "Keep me"});
@@ -34,6 +34,7 @@ function setup() {
       },
       async search(query) {
         return [...downloads.values()].filter(item => (query.id === undefined || query.id === item.id) &&
+          (query.url === undefined || query.url === item.url) &&
           (!query.filenameRegex || new RegExp(query.filenameRegex).test(item.filename))).map(item => ({...item}));
       }
     }
@@ -45,16 +46,17 @@ function setup() {
       return url;
     },
     releaseDownloadURL: async url => { released.push(url); blobContents.delete(url); },
-    backupDrive: async state => {
+    backupDrive: async (state, options) => {
       if (driveError) throw Error(driveError);
       driveWrites.push(state.db);
+      driveOptions.push(options);
       return "encrypted-snapshot.json";
     }};
   let manager = createBackupManager(options);
   return {
     get manager() { return manager; },
     restart() { manager = createBackupManager(options); },
-    data, alarms, downloads, requests, driveWrites, library, blobContents, released,
+    data, alarms, downloads, requests, driveWrites, driveOptions, library, blobContents, released,
     now: value => clock = at(value),
     permission: value => permission = value,
     permissionDelay: value => permissionDelay = value,
@@ -64,6 +66,95 @@ function setup() {
   };
 }
 const daily = (extra = {}) => ({name: "Daily copy", kind: "daily", destination: "local", enabled: true, times: ["08:30"], ...extra});
+
+test("overwrite reuses its schedule filename across runs, edits and restart, with distinct slots per schedule", async () => {
+  const w = setup();
+  w.immediate(true);
+  const saved = await w.manager.save(daily({mode: "overwrite"}));
+  const first = await w.manager.runNow(saved.id);
+  assert.equal(first.mode, "overwrite");
+  assert.equal(w.requests[0].conflictAction, "overwrite");
+  assert.equal(w.requests[0].filename, `Tab Harbor Backups/TabHarbor-latest-${saved.id}.json`);
+  w.now("2026-12-06T08:05:00");
+  await w.manager.save(daily({id: saved.id, name: "Renamed copy", mode: "overwrite", times: ["09:00"]}));
+  w.restart();
+  const second = await w.manager.runNow(saved.id);
+  assert.notEqual(first.id, second.id);
+  assert.equal(w.requests[1].filename, w.requests[0].filename);
+  assert.equal(w.requests[1].conflictAction, "overwrite");
+  const another = await w.manager.save(daily({mode: "overwrite"}));
+  await w.manager.runNow(another.id);
+  assert.notEqual(w.requests[2].filename, w.requests[0].filename);
+});
+
+test("legacy schedules and separate mode keep unique filenames, including after switching from overwrite", async () => {
+  const w = setup();
+  w.immediate(true);
+  const saved = await w.manager.save(daily());
+  delete w.data.backupSettings.schedules[0].mode;
+  await w.manager.runNow(saved.id);
+  await w.manager.runNow(saved.id);
+  assert.notEqual(w.requests[0].filename, w.requests[1].filename);
+  assert.equal(w.data.backupSettings.history[0].mode, "separate");
+  assert.ok(w.requests.every(x => x.conflictAction === "uniquify"));
+  await w.manager.save(daily({id: saved.id, mode: "overwrite"}));
+  await w.manager.runNow(saved.id);
+  const stableName = w.requests[2].filename;
+  await w.manager.save(daily({id: saved.id, mode: "separate"}));
+  await w.manager.runNow(saved.id);
+  assert.notEqual(w.requests[3].filename, stableName);
+  assert.equal(w.requests[3].conflictAction, "uniquify");
+  assert.equal(w.data.backupSettings.history.find(x => x.mode === "overwrite").fileName, stableName);
+});
+
+test("overwrite recovery matches this run's Blob URL instead of an earlier completed download with the same name", async () => {
+  const w = setup();
+  w.immediate(true);
+  const saved = await w.manager.save(daily({mode: "overwrite"}));
+  await w.manager.runNow(saved.id);
+  w.now("2026-12-06T08:10:00");
+  w.immediate(false);
+  await w.manager.runNow(saved.id);
+  const pending = w.data.backupSettings.history[0];
+  pending.downloadId = null;
+  assert.equal(w.requests[1].filename, w.requests[0].filename);
+  w.restart();
+  await w.manager.tick();
+  assert.equal(w.data.backupSettings.history[0].status, "running");
+  assert.equal(w.data.backupSettings.history[0].downloadId, 2);
+  w.downloads.get(2).state = "complete";
+  await w.manager.downloadChanged({id: 2, state: {current: "complete"}});
+  assert.equal(w.data.backupSettings.history[0].status, "success");
+});
+
+test("an overwrite interrupted before download creation cannot be confirmed by an old file", async () => {
+  const w = setup();
+  w.immediate(true);
+  const saved = await w.manager.save(daily({mode: "overwrite"}));
+  await w.manager.runNow(saved.id);
+  w.now("2026-12-06T08:10:00");
+  w.immediate(false);
+  await w.manager.runNow(saved.id);
+  w.downloads.delete(2);
+  const pending = w.data.backupSettings.history[0];
+  pending.downloadId = null;
+  delete pending.blobUrl;
+  w.restart();
+  await w.manager.tick();
+  assert.equal(w.data.backupSettings.history[0].status, "error");
+  assert.equal(w.data.backupSettings.schedules[0].lastSuccess, at("2026-12-06T08:00:00"));
+});
+
+test("Drive backup callbacks receive the selected mode and stable schedule identity", async () => {
+  const w = setup();
+  w.library.cloud = {mode: "bridge", key: "key"};
+  const saved = await w.manager.save(daily({destination: "drive", mode: "overwrite"}));
+  await w.manager.runNow(saved.id);
+  assert.deepEqual(w.driveOptions[0], {mode: "overwrite", scheduleId: saved.id});
+  delete w.data.backupSettings.schedules[0].mode;
+  await w.manager.runNow(saved.id);
+  assert.deepEqual(w.driveOptions[1], {mode: "separate", scheduleId: saved.id});
+});
 
 test("saving schedules persists the next alarm and refuses ungranted downloads permission", async () => {
   const w = setup();

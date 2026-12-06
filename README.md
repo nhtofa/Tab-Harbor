@@ -5,11 +5,11 @@
   <p><strong>Fewer open tabs. A more organized browser. Everything within reach.</strong></p>
   <p>Save hundreds of tabs, organize them into nested collections, find them in seconds, and restore them when you need them — with optional encrypted Google Drive backup and sync.</p>
   <p>
-    <a href="https://github.com/nhtofa/Tab-Harbor/releases/download/v1.4.0/tab-harbor-1.4.0.zip"><img src="https://img.shields.io/badge/Download%20Tab%20Harbor-0d9488?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download Tab Harbor 1.4.0 ZIP" /></a>
+    <a href="https://github.com/nhtofa/Tab-Harbor/releases/download/v1.5.0/tab-harbor-1.5.0.zip"><img src="https://img.shields.io/badge/Download%20Tab%20Harbor-0d9488?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download Tab Harbor 1.5.0 ZIP" /></a>
     <a href="#moving-from-onetab"><img src="https://img.shields.io/badge/Switch%20from%20OneTab-334155?style=for-the-badge" alt="Read the OneTab migration guide" /></a>
   </p>
   <p>
-    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.4.0-0d9488" alt="Version 1.4.0" /></a>
+    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.5.0-0d9488" alt="Version 1.5.0" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" /></a>
     <img src="https://img.shields.io/badge/cost-free-0d9488" alt="Free to use" />
     <img src="https://img.shields.io/badge/Chrome-120%2B-4285F4?logo=googlechrome&amp;logoColor=white" alt="Chrome 120 or later" />
@@ -39,7 +39,7 @@ It is an independent, MIT-licensed project. Use its core features without an acc
 
 | Step | What to do |
 | :---: | :--- |
-| **1** | Extract the release ZIP into a permanent folder named **TabHarbor**. [Download the ZIP](https://github.com/nhtofa/Tab-Harbor/releases/download/v1.4.0/tab-harbor-1.4.0.zip) |
+| **1** | Extract the release ZIP into a permanent folder named **TabHarbor**. [Download the ZIP](https://github.com/nhtofa/Tab-Harbor/releases/download/v1.5.0/tab-harbor-1.5.0.zip) |
 | **2** | Open Chrome and enter `chrome://extensions` in the address bar. |
 | **3** | Enable **Developer mode** and click **Load unpacked**. |
 | **4** | Select the extracted **TabHarbor** folder containing `manifest.json`. |
@@ -119,7 +119,7 @@ You do not have to start over. Tab Harbor supports OneTab text imports directly 
 
 ### Option B — Preserve more of your organization
 
-1. Extract the migration companion and open `OneTab-Migration.html`, or double-click `START-WINDOWS.bat` on Windows. [Download the companion ZIP](https://github.com/nhtofa/Tab-Harbor/releases/download/v1.4.0/onetab-migration-1.4.0.zip)
+1. Extract the migration companion and open `OneTab-Migration.html`, or double-click `START-WINDOWS.bat` on Windows. [Download the companion ZIP](https://github.com/nhtofa/Tab-Harbor/releases/download/v1.5.0/onetab-migration-1.5.0.zip)
 2. Use a supported source export. See the [migration guide](OneTabMigration/README.md) for the optional read-only snapshot method and supported formats.
 3. Preview the source and prepared output, check counts and review duplicates.
 4. Download the generated bookmarks HTML, then import it into Tab Harbor.
@@ -132,7 +132,14 @@ You do not have to start over. Tab Harbor supports OneTab text imports directly 
 
 ## Scheduled backups
 
-Open **Preferences** or **Google Drive**, then choose **Scheduled backups → Add schedule**. For example, save a local JSON copy every day at 09:00 and 18:00, or create an encrypted Drive snapshot every Friday. You can also choose a monthly date, a fixed interval of at least 15 minutes, or a one-time date and time. An update to 1.4.0 starts with no schedules enabled.
+Open **Preferences** or **Google Drive**, then choose **Scheduled backups → Add schedule**. For example, save a local JSON copy every day at 09:00 and 18:00, or create an encrypted Drive snapshot every Friday. You can also choose a monthly date, a fixed interval of at least 15 minutes, or a one-time date and time. New schedules start paused until you enable them.
+
+| Backup mode | Files you keep |
+| --- | --- |
+| **Separate files — keep every backup** | A new backup file each run. This is the default for new and existing schedules. |
+| **Overwrite — keep one current backup** | One current file per schedule, replaced with the latest library each run. |
+
+Choose the mode independently for each schedule. Changing modes keeps files already saved. For an existing Apps Script connection, update the included `google-drive/Code.gs` and redeploy the web app before using Drive overwrite mode. [Bridge update instructions](TabHarbor/README.md#update-an-existing-drive-web-app)
 
 **Local JSON file** saves a readable backup under `Tab Harbor Backups` in Chrome’s Downloads location. Chrome asks for optional downloads permission when you enable or manually run a local schedule. Import a local backup through **Import & export → Choose file**. **Google Drive** stores an encrypted snapshot through your existing connection. [Schedule setup and recovery details](TabHarbor/README.md#scheduled-backups)
 
@@ -192,7 +199,7 @@ The migration companion preserves the names, hierarchy, and ordering available i
 <details>
 <summary><strong>Where can I download it and how do I install it?</strong></summary>
 
-Follow the unpacked extension instructions above to install directly in Chrome. [Download Tab Harbor 1.4.0](https://github.com/nhtofa/Tab-Harbor/releases/download/v1.4.0/tab-harbor-1.4.0.zip)
+Follow the unpacked extension instructions above to install directly in Chrome. [Download Tab Harbor 1.5.0](https://github.com/nhtofa/Tab-Harbor/releases/download/v1.5.0/tab-harbor-1.5.0.zip)
 
 </details>
 
@@ -265,6 +272,6 @@ Tab Harbor is independent and is not affiliated with OneTab, Google, or the Chro
 <div align="center">
   <img src="TabHarbor/icons/48.png" width="40" height="40" alt="" />
   <p><strong>Give your tabs a place to call home.</strong></p>
-  <p><a href="https://github.com/nhtofa/Tab-Harbor/releases/download/v1.4.0/tab-harbor-1.4.0.zip">Download Tab Harbor</a> · <a href="https://github.com/nhtofa/Tab-Harbor">Star on GitHub</a> · <a href="https://github.com/nhtofa/Tab-Harbor/issues">Share feedback</a></p>
+  <p><a href="https://github.com/nhtofa/Tab-Harbor/releases/download/v1.5.0/tab-harbor-1.5.0.zip">Download Tab Harbor</a> · <a href="https://github.com/nhtofa/Tab-Harbor">Star on GitHub</a> · <a href="https://github.com/nhtofa/Tab-Harbor/issues">Share feedback</a></p>
   <p>Free. Open source. Built for a less cluttered browser.</p>
 </div>

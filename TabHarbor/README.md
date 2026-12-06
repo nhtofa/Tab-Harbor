@@ -13,15 +13,16 @@ Open **guide.html** for step-by-step setup, backup recovery, and sharing instruc
 
 ## Updating an existing installation
 
-Extract the ZIP and copy its contents into the folder Chrome already uses for Tab Harbor. The new `manifest.json` belongs directly in that folder. Open `chrome://extensions`, click **Reload** on the existing Tab Harbor card and reopen its library. The card should show version **1.4.0**. Updating keeps your existing library and preferences and starts with no schedules enabled.
+Extract the ZIP and copy its contents into the folder Chrome already uses for Tab Harbor. The new `manifest.json` belongs directly in that folder. Open `chrome://extensions`, click **Reload** on the existing Tab Harbor card and reopen its library. The card should show version **1.5.0**. Your library, preferences and existing schedules carry over. Schedules created before this update keep separate-file mode.
 
 If you connected Google Drive with version 1.3.1 or earlier, follow the instructions in **guide.html** to update your Apps Script deployment, rotate its pairing token and reconnect your devices with your existing recovery key.
 
 ## Scheduled backups
 
 1. Open **Preferences** or **Google Drive** and choose **Scheduled backups → Add schedule**.
-2. Name the schedule, choose **Local JSON file** or a connected **Google Drive**, and set **Repeat**.
-3. Check the next occurrence, select **Enable this schedule**, and choose **Save schedule**. Chrome may ask for optional downloads permission when you enable, resume or manually run a local schedule.
+2. Name the schedule and choose **Local JSON file** or a connected **Google Drive**.
+3. Choose a **Backup mode**: **Separate files — keep every backup** or **Overwrite — keep one current backup**. Set **Repeat** and your preferred times.
+4. Check the next occurrence, select **Enable this schedule**, and choose **Save schedule**. Chrome may ask for optional downloads permission when you enable, resume or manually run a local schedule.
 
 | Repeat | Example |
 | --- | --- |
@@ -39,9 +40,31 @@ Local backups are readable library JSON files in the `Tab Harbor Backups` folder
 
 Chrome must be running for backups to run. After Chrome reopens or the computer wakes, each schedule with missed runs attempts one backup of the current library and resumes its regular timing. Scheduled failures can retry after about 5 minutes, then 10 minutes, for up to three attempts per occurrence. An exhausted one-time schedule shows **Needs a new date**; edit it to schedule another attempt, or use **Run now** for a manual copy. If Chrome revokes access to a Drive-synced folder, use **Google Drive → Renew folder access**. A successful folder backup confirms the encrypted file was written. Drive for desktop controls when it uploads that file.
 
+### Choose how backup files are kept
+
+| Backup mode | Behavior |
+| --- | --- |
+| **Separate files — keep every backup** | Every run saves a new file. Local and Drive-folder filenames include the date; the Drive web app shows each snapshot with its date. This is the default for new and existing schedules. |
+| **Overwrite — keep one current backup** | Each schedule keeps its own current file and replaces its contents on the next successful run. Renaming or changing the timing of the schedule keeps the same file. |
+
+For local overwrite, the filename is `TabHarbor-latest-<schedule ID>.json` inside `Tab Harbor Backups`. Two schedules use different files. Switching modes leaves earlier files available; it does not combine or remove separate backups. **Run now** uses the selected mode too. Drive's automatic daily sync snapshots are independent of this per-schedule choice.
+
+The Drive folder method writes the current encrypted file directly. The Apps Script method publishes the new encrypted copy before moving the previous file for that schedule to Drive Trash. The current copy appears under **Show backups** and can be recovered normally.
+
+### Update an existing Drive web app
+
+For overwrite through a previously deployed Apps Script bridge:
+
+1. Open your existing Apps Script project and replace **Code.gs** with `google-drive/Code.gs` from this release. Save it.
+2. Choose **Deploy → Manage deployments**, select your current web app, and click **Edit**.
+3. Select **New version**, then **Deploy**. Using the existing deployment keeps its `/exec` URL and connection settings.
+4. In Tab Harbor, edit a Drive schedule, choose **Overwrite**, save it, and use **Run now** to verify the connection.
+
+The new operation reports an update instruction if the deployed bridge is too old. Local backups and the Drive folder method need only the extension update.
+
 ## New in 1.3.1 — OneTab migration companion
 
-Use the standalone OneTab migration utility to preserve named groups and folder hierarchy from supported OneTab exports. Extract the companion ZIP, then open `START-WINDOWS.bat` or `OneTab-Migration.html`. Preview the results, review duplicates, generate bookmarks HTML and verify the imported subtree. The utility processes your files offline in a separate browser page. The migration guide covers metadata limitations and optional read-only extraction. [Download the companion ZIP](https://github.com/nhtofa/Tab-Harbor/releases/download/v1.4.0/onetab-migration-1.4.0.zip) · [Migration guide](https://github.com/nhtofa/Tab-Harbor/tree/main/OneTabMigration)
+Use the standalone OneTab migration utility to preserve named groups and folder hierarchy from supported OneTab exports. Extract the companion ZIP, then open `START-WINDOWS.bat` or `OneTab-Migration.html`. Preview the results, review duplicates, generate bookmarks HTML and verify the imported subtree. The utility processes your files offline in a separate browser page. The migration guide covers metadata limitations and optional read-only extraction. [Download the companion ZIP](https://github.com/nhtofa/Tab-Harbor/releases/download/v1.5.0/onetab-migration-1.5.0.zip) · [Migration guide](https://github.com/nhtofa/Tab-Harbor/tree/main/OneTabMigration)
 
 ## Moving and dropping items in 1.3
 
@@ -94,6 +117,6 @@ The private library is encrypted before leaving Chrome. The first sync write of 
 
 Run `node --test tests/*.test.js` from this folder with Node.js 22 or newer. Tests use disposable records and Chrome/Drive test doubles. The setup guide includes the steps to connect a real account. The optional bridge handles encrypted backup objects of up to approximately 25 MB per request and is subject to Apps Script quotas. The folder method avoids that bridge limit.
 
-For the optional real-browser backup check, install Playwright and its Chromium binary separately, then run `node tests/browser-smoke.cjs`. `TAB_HARBOR_PLAYWRIGHT` can point to an existing Playwright package and `TAB_HARBOR_BROWSER` to an existing Chromium executable. The test uses disposable data and profiles, and pregrants downloads permission in a temporary extension copy because headless Chrome cannot answer the native permission dialog. It checks schedule controls, actual downloads and their history URLs, JSON recovery, a closed library page, and browser restart catch-up. The shipped manifest is unchanged by the test.
+For the optional real-browser backup check, install Playwright and its Chromium binary separately, then run `node tests/browser-smoke.cjs`. `TAB_HARBOR_PLAYWRIGHT` can point to an existing Playwright package and `TAB_HARBOR_BROWSER` to an existing Chromium executable. The test uses disposable data and profiles, and pregrants downloads permission in a temporary extension copy because headless Chrome cannot answer the native permission dialog. It checks schedule controls and modes, repeated overwrite runs producing one updated file, separate runs retaining both files, actual downloads and their history URLs, JSON recovery, a closed library page, and browser restart catch-up. The shipped manifest is unchanged by the test.
 
 Tab Harbor is an independent implementation. The source and visual design are original. OneTab is a trademark of OneTab Ltd. Local QR encoding includes the vendored Arase implementation distributed with qrcode-terminal. Notices are in **vendor**.

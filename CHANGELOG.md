@@ -2,6 +2,14 @@
 
 Notable user-facing changes are recorded here. Version numbers follow the Tab Harbor extension manifest.
 
+## [1.5.0](https://github.com/nhtofa/Tab-Harbor/releases/tag/v1.5.0) — December 6, 2026
+
+- Added **Backup mode** to every schedule: keep a separate file each run, or overwrite one current backup file for that schedule. Existing schedules retain separate-file mode.
+- Both modes work for local JSON and encrypted Drive destinations. Mode changes keep earlier files, and renaming a schedule preserves its overwrite file.
+- Schedule summaries and recent activity show the selected mode. Restart recovery distinguishes a new overwrite download from older downloads to the same path.
+- Added overwrite support to the included Apps Script bridge, with a clear update instruction for older deployments. Existing bridge users must replace Code.gs and redeploy to use this mode; local and Drive-folder backups need only the extension update.
+- Added regression tests for overwrite/separate behavior, encrypted recovery, failed Drive replacements and large packets, plus real Chromium checks of files on disk.
+
 ## [1.4.0](https://github.com/nhtofa/Tab-Harbor/releases/tag/v1.4.0) — December 6, 2026
 
 - Added local JSON and encrypted Google Drive backup schedules in **Preferences** and **Google Drive**. Choose multiple daily times, selected weekdays, a monthly date, an elapsed interval or a single future date and time.

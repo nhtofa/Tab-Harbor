@@ -130,7 +130,14 @@ export function createBackupManager({chrome: api, getState, backupDrive, createD
       return;
     }
     try {
-      const query = Number.isInteger(run.downloadId) ? {id: run.downloadId} : {filenameRegex: escaped(run.fileName.split("/").at(-1)) + "$"};
+      const query = Number.isInteger(run.downloadId) ? {id: run.downloadId}
+        : run.blobUrl ? {url: run.blobUrl}
+        : run.mode === "overwrite" ? null
+        : {filenameRegex: escaped(run.fileName.split("/").at(-1)) + "$"};
+      if (!query) {
+        await finish(settings, run, "The new backup download could not be confirmed after Chrome restarted.");
+        return;
+      }
       const [item] = await api.downloads.search(query);
       if (!item) {
         await finish(settings, run, "The backup download could not be found after Chrome restarted.");
@@ -150,13 +157,15 @@ export function createBackupManager({chrome: api, getState, backupDrive, createD
   async function start(settings, schedule, {manual = false, retry = false} = {}) {
     if (settings.history.some(x => x.scheduleId === schedule.id && x.status === "running")) throw Error("A backup for this schedule is already running.");
     const previous = settings.history.find(x => x.scheduleId === schedule.id && x.revision === schedule.revision && !x.manual);
-    const stamp = now(), id = crypto.randomUUID();
+    const stamp = now(), id = crypto.randomUUID(), mode = schedule.mode ?? "separate";
+    const localName = mode === "overwrite" ? "TabHarbor-latest-" + schedule.id + ".json"
+      : "TabHarbor-" + new Date(stamp).toISOString().replace(/[:.]/g, "-") + "-" + id + ".json";
     const run = {
-      id, scheduleId: schedule.id, revision: schedule.revision, name: schedule.name, destination: schedule.destination,
+      id, scheduleId: schedule.id, revision: schedule.revision, name: schedule.name, destination: schedule.destination, mode,
       startedAt: stamp, finishedAt: 0, status: "running", error: "", manual,
       scheduledFor: manual ? stamp : retry ? previous?.scheduledFor || stamp : schedule.nextRun,
       attempt: retry ? schedule.failures + 1 : 1, downloadId: null,
-      fileName: schedule.destination === "local" ? "Tab Harbor Backups/TabHarbor-" + new Date(stamp).toISOString().replace(/[:.]/g, "-") + "-" + id + ".json" : ""
+      fileName: schedule.destination === "local" ? "Tab Harbor Backups/" + localName : ""
     };
     schedule.lastRun = stamp;
     if (!manual) {
@@ -165,14 +174,14 @@ export function createBackupManager({chrome: api, getState, backupDrive, createD
       if (!retry || schedule.nextRun <= stamp) Object.assign(schedule, advance(schedule, stamp));
     }
     settings.history.unshift(run);
-    // Persist before external effects. A unique filename recovers the small gap
-    // between Chrome accepting a download and us persisting its returned ID.
+    // Persist before external effects; each accepted download also has a unique
+    // Blob URL so restart recovery can distinguish writes to an overwrite slot.
     await persist(settings);
     try {
       await destination(schedule);
       const state = await getState();
       if (schedule.destination === "drive") {
-        run.fileName = await backupDrive(state);
+        run.fileName = await backupDrive(state, {mode, scheduleId: schedule.id});
         await finish(settings, run);
       } else {
         const content = JSON.stringify(state.db, null, 2);
@@ -180,7 +189,7 @@ export function createBackupManager({chrome: api, getState, backupDrive, createD
         await persist(settings);
         run.downloadId = await api.downloads.download({
           url: run.blobUrl,
-          filename: run.fileName, saveAs: false, conflictAction: "uniquify"
+          filename: run.fileName, saveAs: false, conflictAction: mode === "overwrite" ? "overwrite" : "uniquify"
         });
         await persist(settings);
         await reconcileRun(settings, run);
